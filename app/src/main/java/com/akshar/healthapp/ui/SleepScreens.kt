@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.filled.Stop
@@ -82,7 +83,7 @@ fun SleepScreen(app: HealthApp, nav: NavHostController) {
         if (ok) SleepRecorder.start(ctx) else micDenied = true
     }
 
-    Scaffold(topBar = { TopAppBar(title = { Text("Sleep") }) }) { pad ->
+    Scaffold(topBar = { TopAppBar(title = { Text("Sleep") }, actions = { IconButton(onClick = { nav.navigate("settings/sleep") }) { Icon(Icons.Filled.Settings, "Sleep settings") } }) }) { pad ->
         Column(
             Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -103,7 +104,7 @@ fun SleepScreen(app: HealthApp, nav: NavHostController) {
                         }, modifier = Modifier.fillMaxWidth()) { Text("Start sleep tracking") }
                         if (micDenied) Text("HealthApp needs the microphone to hear snoring. You can allow it in Settings > Apps > HealthApp > Permissions.",
                             color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                        TextButton(onClick = { nav.navigate("settings") }) { Text("Change delay or sensitivity") }
+                        TextButton(onClick = { nav.navigate("settings/sleep") }) { Text("Change delay or sensitivity") }
                     }
                     SleepRecorder.Phase.WAITING -> {
                         Text("Sleep well", style = MaterialTheme.typography.titleLarge)

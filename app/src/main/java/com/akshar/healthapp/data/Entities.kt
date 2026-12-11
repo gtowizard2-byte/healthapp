@@ -150,3 +150,13 @@ data class SnoreClip(
     val path: String,
     val updatedAt: Long = now(),
 )
+
+@Entity(tableName = "meditation_sessions")
+data class MeditationSession(
+    @PrimaryKey val id: String = newId(),
+    val startedAt: Long,
+    val durationSec: Int,
+    val source: String = "timer", // "timer" or "manual"
+    val note: String = "",
+    val updatedAt: Long = now(),
+)

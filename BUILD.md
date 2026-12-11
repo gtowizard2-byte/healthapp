@@ -19,10 +19,3 @@ To build (in a scratch copy, not on the network mount):
 - Maven Central sometimes returns 429; just re-run the build.
 - Signing: release uses signing/healthapp.keystore (pw "android", alias androiddebugkey). KEEP this file: it must be the
   same key for every future APK or the phone will refuse the update. Bump versionCode each release.
-
-## 0.2 (2026-12-11)
-- Code now lives in GitHub repo gtowizard2-byte/healthapp (public). The signing key is NOT in git: it is in the
-  project files at /mnt/project-files/healthapp/signing/healthapp.keystore. Copy it to signing/ before building.
-- Room uses KSP (2.2.0-2.0.2). Maven Central often answers 429: just re-run the build.
-- In-app updater reads latest.json (raw.githubusercontent.com) and installs releases/HealthApp-X.apk.
-  To ship: bump versionCode/versionName, build, add the APK under releases/, update latest.json, push to main.

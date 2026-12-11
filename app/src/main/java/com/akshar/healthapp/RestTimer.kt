@@ -48,6 +48,8 @@ class RestTimer(private val context: Context) {
 
     private fun finish() {
         _state.value = State()
+        val buzz = kotlinx.coroutines.runBlocking { HealthApp.app.prefs.current().restBuzz }
+        if (!buzz) return
         val vibrator = if (Build.VERSION.SDK_INT >= 31) context.getSystemService(VibratorManager::class.java)?.defaultVibrator
             else @Suppress("DEPRECATION") context.getSystemService(Vibrator::class.java)
         vibrator?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 300, 150, 300), -1))

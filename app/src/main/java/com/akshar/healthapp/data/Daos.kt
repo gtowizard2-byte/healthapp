@@ -127,3 +127,11 @@ interface SleepDao {
     @Query("SELECT * FROM sleep_sessions WHERE endedAt IS NULL") suspend fun unfinished(): List<SleepSession>
     @Query("SELECT * FROM sleep_sessions") suspend fun allSessions(): List<SleepSession>
 }
+
+@Dao
+interface MeditationDao {
+    @Upsert suspend fun upsert(m: MeditationSession)
+    @Delete suspend fun delete(m: MeditationSession)
+    @Query("SELECT * FROM meditation_sessions ORDER BY startedAt DESC") fun all(): Flow<List<MeditationSession>>
+    @Query("SELECT * FROM meditation_sessions") suspend fun allNow(): List<MeditationSession>
+}

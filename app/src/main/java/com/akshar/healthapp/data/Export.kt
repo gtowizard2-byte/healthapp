@@ -28,6 +28,7 @@ object Export {
         root.put("workouts", arr(db.gym().allWorkouts()))
         root.put("workoutSets", arr(db.gym().allSets()))
         root.put("sleepSessions", arr(db.sleep().allSessions()))
+        root.put("meditationSessions", arr(db.meditation().allNow()))
         return root.toString(1)
     }
 }

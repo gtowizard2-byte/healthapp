@@ -29,6 +29,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.Switch
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -57,7 +58,7 @@ import java.time.LocalDate
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(app: HealthApp, nav: NavHostController) {
+fun SettingsScreen(app: HealthApp, nav: NavHostController, section: String) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val snack = remember { SnackbarHostState() }
@@ -81,13 +82,14 @@ fun SettingsScreen(app: HealthApp, nav: NavHostController) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Settings") },
+                title = { Text(SETTINGS_TITLES[section] ?: "Settings") },
                 navigationIcon = { IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
             )
         },
         snackbarHost = { SnackbarHost(snack) },
     ) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (section == "app") {
             // Updates
             StatCard {
                 Text("App updates", style = MaterialTheme.typography.titleMedium)
@@ -117,10 +119,12 @@ fun SettingsScreen(app: HealthApp, nav: NavHostController) {
                 }
             }
 
+            }
+
+            if (section == "food") {
             // Goals
             StatCard {
-                Text("Daily goals", style = MaterialTheme.typography.titleMedium)
-                SettingRow("Step goal", fmt(p.stepGoal.toLong())) { number("Step goal", { it.stepGoal }) { x, v -> x.copy(stepGoal = v) } }
+                Text("Daily targets", style = MaterialTheme.typography.titleMedium)
                 SettingRow("Calories", "${fmt(p.kcalTarget.toLong())} kcal") { number("Calories (kcal)", { it.kcalTarget }) { x, v -> x.copy(kcalTarget = v) } }
                 SettingRow("Protein", "${p.proteinTarget} g") { number("Protein (g)", { it.proteinTarget }) { x, v -> x.copy(proteinTarget = v) } }
                 SettingRow("Carbs", "${p.carbsTarget} g") { number("Carbs (g)", { it.carbsTarget }) { x, v -> x.copy(carbsTarget = v) } }
@@ -129,6 +133,9 @@ fun SettingsScreen(app: HealthApp, nav: NavHostController) {
                 Text("Your macros add up to ${fmt(macroKcal.toLong())} kcal.", style = MaterialTheme.typography.bodySmall)
             }
 
+            }
+
+            if (section == "gym") {
             // Gym
             StatCard {
                 Text("Gym", style = MaterialTheme.typography.titleMedium)
@@ -144,8 +151,15 @@ fun SettingsScreen(app: HealthApp, nav: NavHostController) {
                         FilterChip(p.restSeconds == s, { set { it.copy(restSeconds = s) } }, { Text(if (s < 120) "${s}s" else "${s / 60} min") })
                     }
                 }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Buzz when rest is over", Modifier.weight(1f))
+                    Switch(p.restBuzz, { v -> set { it.copy(restBuzz = v) } })
+                }
             }
 
+            }
+
+            if (section == "sleep") {
             // Sleep
             StatCard {
                 Text("Sleep", style = MaterialTheme.typography.titleMedium)
@@ -182,6 +196,9 @@ fun SettingsScreen(app: HealthApp, nav: NavHostController) {
                 } else Text("Background running is allowed, so tracking won't be stopped overnight.", style = MaterialTheme.typography.bodySmall)
             }
 
+            }
+
+            if (section == "app") {
             // Appearance
             StatCard {
                 Text("Appearance", style = MaterialTheme.typography.titleMedium)
@@ -190,6 +207,9 @@ fun SettingsScreen(app: HealthApp, nav: NavHostController) {
                 }
             }
 
+            }
+
+            if (section == "app") {
             // Data
             StatCard {
                 Text("Your data", style = MaterialTheme.typography.titleMedium)
@@ -198,6 +218,40 @@ fun SettingsScreen(app: HealthApp, nav: NavHostController) {
                 OutlinedButton(onClick = { exporter.launch("healthapp-${LocalDate.now()}.json") }) { Text("Export data") }
                 Gap()
                 Text("Food data from Open Food Facts (openfoodfacts.org).", style = MaterialTheme.typography.bodySmall)
+            }
+            }
+
+            if (section == "steps") {
+                StatCard {
+                    Text("Steps", style = MaterialTheme.typography.titleMedium)
+                    SettingRow("Daily step goal", fmt(p.stepGoal.toLong())) { number("Step goal", { it.stepGoal }) { x, v -> x.copy(stepGoal = v) } }
+                    Text("Steps come from Health Connect, which your phone fills in by itself.", style = MaterialTheme.typography.bodySmall)
+                }
+            }
+
+            if (section == "meditate") {
+                StatCard {
+                    Text("Timer", style = MaterialTheme.typography.titleMedium)
+                    Text("Default length")
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(5, 10, 15, 20, 30).forEach { m -> FilterChip(p.medMinutes == m, { set { it.copy(medMinutes = m) } }, { Text("$m min") }) }
+                    }
+                    Gap()
+                    Text("Interval bell")
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(0, 2, 5, 10).forEach { m -> FilterChip(p.medInterval == m, { set { it.copy(medInterval = m) } }, { Text(if (m == 0) "Off" else "Every $m min") }) }
+                    }
+                    Gap()
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Bell when you start", Modifier.weight(1f))
+                        Switch(p.medStartBell, { v -> set { it.copy(medStartBell = v) } })
+                    }
+                    Text("A bell always rings three times at the end.", style = MaterialTheme.typography.bodySmall)
+                }
+                StatCard {
+                    Text("Goal", style = MaterialTheme.typography.titleMedium)
+                    SettingRow("Minutes a day", "${p.medGoal} min") { number("Minutes a day", { it.medGoal }) { x, v -> x.copy(medGoal = v) } }
+                }
             }
         }
     }
@@ -250,3 +304,8 @@ private fun SettingRow(label: String, value: String, onClick: () -> Unit) {
         TextButton(onClick = onClick) { Text(value) }
     }
 }
+
+val SETTINGS_TITLES = mapOf(
+    "app" to "App settings", "food" to "Food settings", "gym" to "Gym settings",
+    "sleep" to "Sleep settings", "steps" to "Step settings", "meditate" to "Meditation settings",
+)

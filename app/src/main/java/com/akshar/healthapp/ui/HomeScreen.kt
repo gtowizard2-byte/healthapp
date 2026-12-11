@@ -13,6 +13,7 @@ import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.filled.SelfImprovement
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.Card
@@ -59,6 +60,7 @@ fun HomeScreen(app: HealthApp, nav: NavHostController) {
     val weekWorkouts by app.db.gym().workoutDays(weekStart).collectAsState(initial = emptyList())
     val rec by SleepRecorder.state.collectAsState()
     val update by Updater.state.collectAsState()
+    val meditations by app.db.meditation().all().collectAsState(initial = emptyList())
 
     val greeting = when (LocalTime.now().hour) { in 5..11 -> "Good morning"; in 12..17 -> "Good afternoon"; else -> "Good evening" }
 
@@ -70,7 +72,7 @@ fun HomeScreen(app: HealthApp, nav: NavHostController) {
                     Text(LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE d MMMM")), style = MaterialTheme.typography.bodySmall)
                 }
             },
-            actions = { IconButton(onClick = { nav.navigate("settings") }) { Icon(Icons.Filled.Settings, "Settings") } },
+            actions = { IconButton(onClick = { nav.navigate("settings/app") }) { Icon(Icons.Filled.Settings, "App settings") } },
         )
     }) { pad ->
         Column(
@@ -78,7 +80,7 @@ fun HomeScreen(app: HealthApp, nav: NavHostController) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (update is Updater.State.Available) {
-                Card(onClick = { nav.navigate("settings") }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+                Card(onClick = { nav.navigate("settings/app") }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
                     Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Filled.SystemUpdate, null); HGap(12)
                         Text("Version ${(update as Updater.State.Available).release.versionName} is ready. Tap to update.", Modifier.weight(1f))
@@ -137,6 +139,16 @@ fun HomeScreen(app: HealthApp, nav: NavHostController) {
                     }
                     else -> Text("Track tonight's sleep and snoring from the Sleep tab.")
                 }
+            }
+
+            // Meditation
+            Tile(Icons.Filled.SelfImprovement, "Meditate", { nav.goTab("meditate") }) {
+                val todayMin = minutesOn(meditations, LocalDate.now())
+                Big("$todayMin", "of ${prefs.medGoal} min today")
+                Progress(todayMin.toDouble(), prefs.medGoal.toDouble())
+                Gap(4)
+                val st = meditationStreak(meditations)
+                Text(if (st > 0) "$st day streak" else "Start a streak with a short session", style = MaterialTheme.typography.bodySmall)
             }
 
             SectionTitle("Quick actions")

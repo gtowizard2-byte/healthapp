@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -115,7 +116,7 @@ fun GymScreen(app: HealthApp, nav: NavHostController) {
     val days by gym.workoutDays(start28.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()).collectAsState(initial = emptyList())
     var picking by remember { mutableStateOf(false) }
 
-    Scaffold(topBar = { TopAppBar(title = { Text("Gym") }) }) { pad ->
+    Scaffold(topBar = { TopAppBar(title = { Text("Gym") }, actions = { IconButton(onClick = { nav.navigate("settings/gym") }) { Icon(Icons.Filled.Settings, "Gym settings") } }) }) { pad ->
         Column(
             Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),

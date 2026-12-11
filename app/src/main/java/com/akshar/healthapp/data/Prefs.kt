@@ -26,6 +26,11 @@ data class Prefs(
     val keepClipsDays: Int = 30, // 0 = forever
     val theme: Int = 0, // 0 follow phone, 1 light, 2 dark
     val sleepTags: String = "Alcohol,Late meal,Blocked nose,Tired,Exercise,Nasal strip,Slept on side,Mouth tape",
+    val restBuzz: Boolean = true,
+    val medMinutes: Int = 10,
+    val medInterval: Int = 0, // minutes between interval bells, 0 = off
+    val medGoal: Int = 10, // minutes a day
+    val medStartBell: Boolean = true,
 )
 
 class PrefsStore(private val context: Context) {
@@ -42,6 +47,11 @@ class PrefsStore(private val context: Context) {
         val keep = intPreferencesKey("keep_clips_days")
         val theme = intPreferencesKey("theme")
         val tags = stringPreferencesKey("sleep_tags")
+        val restBuzz = booleanPreferencesKey("rest_buzz")
+        val medMinutes = intPreferencesKey("med_minutes")
+        val medInterval = intPreferencesKey("med_interval")
+        val medGoal = intPreferencesKey("med_goal")
+        val medStartBell = booleanPreferencesKey("med_start_bell")
     }
 
     private fun read(p: Preferences) = Prefs().let { d ->
@@ -58,6 +68,11 @@ class PrefsStore(private val context: Context) {
             keepClipsDays = p[K.keep] ?: d.keepClipsDays,
             theme = p[K.theme] ?: d.theme,
             sleepTags = p[K.tags] ?: d.sleepTags,
+            restBuzz = p[K.restBuzz] ?: d.restBuzz,
+            medMinutes = p[K.medMinutes] ?: d.medMinutes,
+            medInterval = p[K.medInterval] ?: d.medInterval,
+            medGoal = p[K.medGoal] ?: d.medGoal,
+            medStartBell = p[K.medStartBell] ?: d.medStartBell,
         )
     }
 
@@ -70,7 +85,9 @@ class PrefsStore(private val context: Context) {
             p[K.stepGoal] = n.stepGoal; p[K.kcal] = n.kcalTarget; p[K.protein] = n.proteinTarget
             p[K.carbs] = n.carbsTarget; p[K.fat] = n.fatTarget; p[K.lb] = n.useLb; p[K.rest] = n.restSeconds
             p[K.delay] = n.sleepDelayMin; p[K.sens] = n.sensitivity; p[K.keep] = n.keepClipsDays
-            p[K.theme] = n.theme; p[K.tags] = n.sleepTags
+            p[K.theme] = n.theme; p[K.tags] = n.sleepTags; p[K.restBuzz] = n.restBuzz
+            p[K.medMinutes] = n.medMinutes; p[K.medInterval] = n.medInterval; p[K.medGoal] = n.medGoal
+            p[K.medStartBell] = n.medStartBell
         }
     }
 }

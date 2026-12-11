@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.AlertDialog
@@ -91,7 +92,10 @@ fun FoodScreen(app: HealthApp, nav: NavHostController) {
     Scaffold(topBar = {
         TopAppBar(
             title = { Text("Food") },
-            actions = { IconButton(onClick = { nav.navigate("meals") }) { Icon(Icons.Filled.Bookmarks, "Saved meals") } },
+            actions = {
+                IconButton(onClick = { nav.navigate("meals") }) { Icon(Icons.Filled.Bookmarks, "Saved meals") }
+                IconButton(onClick = { nav.navigate("settings/food") }) { Icon(Icons.Filled.Settings, "Food settings") }
+            },
         )
     }) { pad ->
         Column(

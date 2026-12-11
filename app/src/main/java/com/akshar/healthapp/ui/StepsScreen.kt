@@ -12,6 +12,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -51,7 +52,10 @@ fun StepsScreen(app: HealthApp, nav: NavHostController) {
         TopAppBar(
             title = { Text("Steps") },
             navigationIcon = { IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
-            actions = { IconButton(onClick = { scope.launch { app.steps.refresh() } }) { Icon(Icons.Filled.Refresh, "Refresh") } },
+            actions = {
+                IconButton(onClick = { scope.launch { app.steps.refresh() } }) { Icon(Icons.Filled.Refresh, "Refresh") }
+                IconButton(onClick = { nav.navigate("settings/steps") }) { Icon(Icons.Filled.Settings, "Step settings") }
+            },
         )
     }) { pad ->
         Column(

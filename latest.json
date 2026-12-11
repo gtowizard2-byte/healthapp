@@ -1,6 +1,6 @@
 {
-  "versionCode": 4,
-  "versionName": "0.2",
-  "apkUrl": "https://raw.githubusercontent.com/gtowizard2-byte/healthapp/main/releases/HealthApp-0.2.apk",
-  "notes": "Food, gym, sleep and snoring, new home screen, settings, and the cat icon."
+  "versionCode": 5,
+  "versionName": "0.3",
+  "apkUrl": "https://raw.githubusercontent.com/gtowizard2-byte/healthapp/main/releases/HealthApp-0.3.apk",
+  "notes": "New Meditate tab with a timer and bells. Each section now has its own settings (the gear at the top right)."
 }

@@ -10,6 +10,7 @@ import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.filled.SelfImprovement
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -41,6 +42,7 @@ private val tabs = listOf(
     Tab("food", "Food", Icons.Filled.Restaurant),
     Tab("gym", "Gym", Icons.Filled.FitnessCenter),
     Tab("sleep", "Sleep", Icons.Filled.Bedtime),
+    Tab("meditate", "Meditate", Icons.Filled.SelfImprovement),
 )
 
 fun NavHostController.goTab(route: String) = navigate(route) {
@@ -79,7 +81,7 @@ fun AppRoot(app: HealthApp, startRoute: MutableState<String?>) {
                         selected = current == t.route,
                         onClick = { nav.goTab(t.route) },
                         icon = { Icon(t.icon, null) },
-                        label = { Text(t.label) },
+                        label = { Text(t.label, maxLines = 1) },
                     )
                 }
             }
@@ -88,7 +90,8 @@ fun AppRoot(app: HealthApp, startRoute: MutableState<String?>) {
         NavHost(nav, startDestination = "home", modifier = Modifier.padding(bottom = pad.calculateBottomPadding())) {
             composable("home") { HomeScreen(app, nav) }
             composable("steps") { StepsScreen(app, nav) }
-            composable("settings") { SettingsScreen(app, nav) }
+            composable("settings/{section}") { SettingsScreen(app, nav, it.arguments?.getString("section") ?: "app") }
+            composable("meditate") { MeditationScreen(app, nav) }
             composable("food") { FoodScreen(app, nav) }
             composable("food_add/{date}/{meal}") {
                 FoodAddScreen(app, nav, it.arguments?.getString("date")!!, it.arguments?.getString("meal")!!.toInt())
