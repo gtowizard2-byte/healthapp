@@ -31,6 +31,7 @@ data class Prefs(
     val medInterval: Int = 0, // minutes between interval bells, 0 = off
     val medGoal: Int = 10, // minutes a day
     val medStartBell: Boolean = true,
+    val homeOrder: String = "steps,food,gym,sleep,meditate",
 )
 
 class PrefsStore(private val context: Context) {
@@ -52,6 +53,7 @@ class PrefsStore(private val context: Context) {
         val medInterval = intPreferencesKey("med_interval")
         val medGoal = intPreferencesKey("med_goal")
         val medStartBell = booleanPreferencesKey("med_start_bell")
+        val homeOrder = stringPreferencesKey("home_order")
     }
 
     private fun read(p: Preferences) = Prefs().let { d ->
@@ -73,6 +75,7 @@ class PrefsStore(private val context: Context) {
             medInterval = p[K.medInterval] ?: d.medInterval,
             medGoal = p[K.medGoal] ?: d.medGoal,
             medStartBell = p[K.medStartBell] ?: d.medStartBell,
+            homeOrder = p[K.homeOrder] ?: d.homeOrder,
         )
     }
 
@@ -87,7 +90,7 @@ class PrefsStore(private val context: Context) {
             p[K.delay] = n.sleepDelayMin; p[K.sens] = n.sensitivity; p[K.keep] = n.keepClipsDays
             p[K.theme] = n.theme; p[K.tags] = n.sleepTags; p[K.restBuzz] = n.restBuzz
             p[K.medMinutes] = n.medMinutes; p[K.medInterval] = n.medInterval; p[K.medGoal] = n.medGoal
-            p[K.medStartBell] = n.medStartBell
+            p[K.medStartBell] = n.medStartBell; p[K.homeOrder] = n.homeOrder
         }
     }
 }
