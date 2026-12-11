@@ -1,0 +1,152 @@
+package com.akshar.healthapp.data
+
+import androidx.room.Entity
+import androidx.room.Index
+import androidx.room.PrimaryKey
+import java.util.UUID
+
+// Every row has a random text id and an updatedAt time so the data can be synced later.
+fun newId(): String = UUID.randomUUID().toString()
+fun now(): Long = System.currentTimeMillis()
+
+/** A food from the built-in list, Open Food Facts, or typed in by hand. Nutrition per 100 g. */
+@Entity(tableName = "foods", indices = [Index("barcode")])
+data class Food(
+    @PrimaryKey val id: String = newId(),
+    val name: String,
+    val brand: String = "",
+    val barcode: String? = null,
+    val kcal100: Double,
+    val protein100: Double = 0.0,
+    val carbs100: Double = 0.0,
+    val fat100: Double = 0.0,
+    val servingGrams: Double = 100.0,
+    val servingLabel: String = "100 g",
+    val favorite: Boolean = false,
+    val lastUsed: Long = 0,
+    val updatedAt: Long = now(),
+)
+
+/** One thing eaten on a day. Nutrition is copied in so later edits to the food don't change history. */
+@Entity(tableName = "food_entries", indices = [Index("date")])
+data class FoodEntry(
+    @PrimaryKey val id: String = newId(),
+    val date: String, // yyyy-MM-dd
+    val meal: Int, // 0 breakfast, 1 lunch, 2 dinner, 3 snacks
+    val foodId: String?,
+    val name: String,
+    val grams: Double,
+    val kcal: Double,
+    val protein: Double,
+    val carbs: Double,
+    val fat: Double,
+    val createdAt: Long = now(),
+    val updatedAt: Long = now(),
+)
+
+@Entity(tableName = "saved_meals")
+data class SavedMeal(
+    @PrimaryKey val id: String = newId(),
+    val name: String,
+    val updatedAt: Long = now(),
+)
+
+@Entity(tableName = "saved_meal_items", indices = [Index("mealId")])
+data class SavedMealItem(
+    @PrimaryKey val id: String = newId(),
+    val mealId: String,
+    val foodId: String?,
+    val name: String,
+    val grams: Double,
+    val kcal: Double,
+    val protein: Double,
+    val carbs: Double,
+    val fat: Double,
+    val updatedAt: Long = now(),
+)
+
+@Entity(tableName = "exercises")
+data class Exercise(
+    @PrimaryKey val id: String = newId(),
+    val name: String,
+    val muscle: String,
+    val equipment: String = "",
+    val custom: Boolean = false,
+    val updatedAt: Long = now(),
+)
+
+@Entity(tableName = "routines")
+data class Routine(
+    @PrimaryKey val id: String = newId(),
+    val name: String,
+    val position: Int = 0,
+    val updatedAt: Long = now(),
+)
+
+@Entity(tableName = "routine_exercises", indices = [Index("routineId")])
+data class RoutineExercise(
+    @PrimaryKey val id: String = newId(),
+    val routineId: String,
+    val exerciseId: String,
+    val position: Int,
+    val sets: Int = 3,
+    val updatedAt: Long = now(),
+)
+
+@Entity(tableName = "workouts")
+data class Workout(
+    @PrimaryKey val id: String = newId(),
+    val name: String,
+    val routineId: String? = null,
+    val startedAt: Long = now(),
+    val endedAt: Long? = null,
+    val notes: String = "",
+    val updatedAt: Long = now(),
+)
+
+object SetType { const val NORMAL = 0; const val WARMUP = 1; const val DROP = 2; const val FAILURE = 3 }
+
+@Entity(tableName = "workout_sets", indices = [Index("workoutId"), Index("exerciseId")])
+data class WorkoutSet(
+    @PrimaryKey val id: String = newId(),
+    val workoutId: String,
+    val exerciseId: String,
+    val exerciseOrder: Int,
+    val setIndex: Int,
+    val weightKg: Double = 0.0,
+    val reps: Int = 0,
+    val type: Int = SetType.NORMAL,
+    val rpe: Double? = null,
+    val done: Boolean = false,
+    val isPr: Boolean = false,
+    val completedAt: Long? = null,
+    val updatedAt: Long = now(),
+)
+
+@Entity(tableName = "sleep_sessions")
+data class SleepSession(
+    @PrimaryKey val id: String = newId(),
+    val startedAt: Long = now(),
+    val recordingFrom: Long = startedAt,
+    val endedAt: Long? = null,
+    val score: Int = 0,
+    val quietMin: Int = 0,
+    val loudMin: Int = 0,
+    val epicMin: Int = 0,
+    val timeline: String = "", // one digit per minute, 0-3
+    val tags: String = "", // comma separated
+    val rating: Int = 0, // 1-5 how rested, 0 = not set
+    val notes: String = "",
+    val updatedAt: Long = now(),
+)
+
+@Entity(tableName = "snore_clips", indices = [Index("sessionId")])
+data class SnoreClip(
+    @PrimaryKey val id: String = newId(),
+    val sessionId: String,
+    val at: Long,
+    val durationMs: Long,
+    val loudness: Double, // dB above the room's background
+    val path: String,
+    val updatedAt: Long = now(),
+)
