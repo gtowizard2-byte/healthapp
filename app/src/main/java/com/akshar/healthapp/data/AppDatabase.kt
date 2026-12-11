@@ -28,6 +28,9 @@ abstract class AppDatabase : RoomDatabase() {
         fun get(context: Context): AppDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, "healthapp.db")
                 .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addCallback(object : RoomDatabase.Callback() {
+                    override fun onOpen(db: SupportSQLiteDatabase) = com.akshar.healthapp.sync.CloudSync.installTriggers(db)
+                })
                 .build().also { instance = it }
         }
     }

@@ -1,6 +1,6 @@
 {
-  "versionCode": 7,
-  "versionName": "0.5",
-  "apkUrl": "https://raw.githubusercontent.com/gtowizard2-byte/healthapp/main/releases/HealthApp-0.5.apk",
-  "notes": "Swim, sauna and steam in Gym with weekly targets, a full-body routine builder, a Summary tile, and a home-screen widget."
+  "versionCode": 8,
+  "versionName": "0.6",
+  "apkUrl": "https://raw.githubusercontent.com/gtowizard2-byte/healthapp/main/releases/HealthApp-0.6.apk",
+  "notes": "Cloud sync: sign in under App settings so meals and workouts you log by chatting with Claude show up in the app."
 }

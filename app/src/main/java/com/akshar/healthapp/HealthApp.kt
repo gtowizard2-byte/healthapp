@@ -22,6 +22,7 @@ class HealthApp : Application() {
     override fun onCreate() {
         super.onCreate()
         app = this
+        com.akshar.healthapp.sync.CloudSync.init(this)
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CH_SLEEP, "Sleep recording", NotificationManager.IMPORTANCE_LOW))
         nm.createNotificationChannel(NotificationChannel(CH_REST, "Rest timer", NotificationManager.IMPORTANCE_HIGH))

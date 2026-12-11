@@ -51,6 +51,10 @@ import com.akshar.healthapp.HealthApp
 import com.akshar.healthapp.Updater
 import com.akshar.healthapp.data.Export
 import com.akshar.healthapp.data.Prefs
+import com.akshar.healthapp.sync.CloudSync
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.foundation.text.KeyboardOptions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -118,6 +122,8 @@ fun SettingsScreen(app: HealthApp, nav: NavHostController, section: String) {
                     Updater.State.Idle -> TextButton(onClick = { scope.launch { Updater.check() } }) { Text("Check for updates") }
                 }
             }
+
+            CloudSyncCard()
 
             }
 
@@ -313,3 +319,66 @@ val SETTINGS_TITLES = mapOf(
     "app" to "App settings", "food" to "Food settings", "gym" to "Gym settings",
     "sleep" to "Sleep settings", "steps" to "Step settings", "meditate" to "Meditation settings",
 )
+
+@Composable
+private fun CloudSyncCard() {
+    val scope = rememberCoroutineScope()
+    val st by CloudSync.state.collectAsState()
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+    StatCard {
+        Text("Cloud sync", style = MaterialTheme.typography.titleMedium)
+        if (!st.signedIn) {
+            Text("Sign in so meals and workouts you log by chatting with Claude appear here. Your data stays private to your account.",
+                style = MaterialTheme.typography.bodySmall)
+            Gap()
+            OutlinedTextField(email, { email = it }, label = { Text("Email") }, singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(password, { password = it }, label = { Text("Password") }, singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), modifier = Modifier.fillMaxWidth())
+            message?.let { Gap(4); Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                val ready = !busy && email.contains("@") && password.length >= 6
+                Button(enabled = ready, onClick = {
+                    busy = true; message = null
+                    scope.launch { message = CloudSync.signIn(email, password); busy = false }
+                }) { Text("Sign in") }
+                OutlinedButton(enabled = ready, onClick = {
+                    busy = true; message = null
+                    scope.launch { message = CloudSync.signUp(email, password); busy = false }
+                }) { Text("Create account") }
+            }
+            if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (password.isNotEmpty() && password.length < 6) Text("Password needs at least 6 characters.", style = MaterialTheme.typography.bodySmall)
+        } else {
+            Text("Signed in as ${st.email}", style = MaterialTheme.typography.bodySmall)
+            Gap(4)
+            when {
+                st.syncing -> Text("Syncing…", color = MaterialTheme.colorScheme.primary)
+                st.error != null -> Text("Sync problem: ${st.error}", color = MaterialTheme.colorScheme.error)
+                st.lastSync > 0 -> Text("✓ Synced ${ago(st.lastSync)}", color = MaterialTheme.colorScheme.primary)
+                else -> Text("Not synced yet")
+            }
+            Text("Syncs when you open the app, after every change, and every 15 minutes in the background.",
+                style = MaterialTheme.typography.bodySmall)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Button(enabled = !st.syncing, onClick = { scope.launch { CloudSync.sync() } }) { Text("Sync now") }
+                HGap()
+                TextButton(onClick = { CloudSync.signOut() }) { Text("Sign out") }
+            }
+        }
+    }
+}
+
+private fun ago(t: Long): String {
+    val m = (System.currentTimeMillis() - t) / 60_000
+    return when {
+        m < 1 -> "just now"
+        m == 1L -> "1 minute ago"
+        m < 60 -> "$m minutes ago"
+        else -> "at ${clock(t)}"
+    }
+}

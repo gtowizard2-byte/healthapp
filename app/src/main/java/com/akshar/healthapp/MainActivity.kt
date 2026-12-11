@@ -17,6 +17,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import com.akshar.healthapp.sync.CloudSync
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import com.akshar.healthapp.data.Prefs
 import com.akshar.healthapp.ui.AppRoot
 
@@ -29,6 +35,12 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         startRoute.value = intent?.getStringExtra("route")
         val app = application as HealthApp
+        // While the app is on screen, pick up anything logged from chat every minute.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) { CloudSync.sync(); delay(60_000) }
+            }
+        }
         setContent {
             val prefs by app.prefs.prefs.collectAsState(initial = Prefs())
             HealthTheme(prefs.theme) { AppRoot(app, startRoute) }
