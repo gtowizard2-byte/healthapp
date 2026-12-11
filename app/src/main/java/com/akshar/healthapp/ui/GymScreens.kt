@@ -115,6 +115,8 @@ fun GymScreen(app: HealthApp, nav: NavHostController) {
     val start28 = remember { LocalDate.now().minusDays(27) }
     val days by gym.workoutDays(start28.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()).collectAsState(initial = emptyList())
     var picking by remember { mutableStateOf(false) }
+    val extras by app.db.extras().all().collectAsState(initial = emptyList())
+    val weekDays by gym.workoutDays(weekStartMillis()).collectAsState(initial = emptyList())
 
     Scaffold(topBar = { TopAppBar(title = { Text("Gym") }, actions = { IconButton(onClick = { nav.navigate("settings/gym") }) { Icon(Icons.Filled.Settings, "Gym settings") } }) }) { pad ->
         Column(
@@ -138,8 +140,11 @@ fun GymScreen(app: HealthApp, nav: NavHostController) {
                 }
             }
 
+            WeekTargetsCard(weekDays, extras, prefs)
+
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SectionTitle("Routines", Modifier.weight(1f))
+                TextButton(onClick = { nav.navigate("fullbody") }) { Text("Full body") }
                 TextButton(onClick = {
                     val r = Routine(name = "New routine", position = routines.size)
                     scope.launch { gym.upsertRoutine(r); nav.navigate("routine/${r.id}") }
@@ -160,30 +165,34 @@ fun GymScreen(app: HealthApp, nav: NavHostController) {
                 }
             }
 
+            ExtrasSection(app, extras)
+
             SectionTitle("Last 4 weeks")
             StatCard {
                 val trained = days.map { toLocalDate(it) }.toSet()
+                val extraDays = extras.map { toLocalDate(it.at) }.toSet()
                 for (week in 0 until 4) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                         for (d in 0 until 7) {
                             val date = start28.plusDays((week * 7 + d).toLong())
                             val on = date in trained
+                            val extra = date in extraDays && !on
                             Box(
                                 Modifier.size(30.dp).padding(3.dp)
                                     .background(
-                                        if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                                        when { on -> MaterialTheme.colorScheme.primary; extra -> MaterialTheme.colorScheme.tertiary; else -> MaterialTheme.colorScheme.surfaceVariant },
                                         CircleShape,
                                     ),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text("${date.dayOfMonth}", style = MaterialTheme.typography.labelSmall,
-                                    color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant)
+                                    color = when { on -> MaterialTheme.colorScheme.onPrimary; extra -> MaterialTheme.colorScheme.onTertiary; else -> MaterialTheme.colorScheme.onSurfaceVariant })
                             }
                         }
                     }
                 }
                 Gap()
-                Text("${days.size} workouts in 4 weeks", style = MaterialTheme.typography.bodySmall)
+                Text("${days.size} workouts and ${extras.count { toLocalDate(it.at) >= start28 }} swim/sauna visits in 4 weeks. Green = gym, other colour = swim/sauna/steam only.", style = MaterialTheme.typography.bodySmall)
             }
 
             SectionTitle("Sets per muscle, last 7 days")
@@ -232,9 +241,10 @@ fun GymScreen(app: HealthApp, nav: NavHostController) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ExercisePicker(app: HealthApp, onDismiss: () -> Unit, onPick: (Exercise) -> Unit) {
+fun ExercisePicker(app: HealthApp, onDismiss: () -> Unit, allowed: Set<String>? = null, onPick: (Exercise) -> Unit) {
     val scope = rememberCoroutineScope()
-    val all by app.db.gym().exercises().collectAsState(initial = emptyList())
+    val everything by app.db.gym().exercises().collectAsState(initial = emptyList())
+    val all = if (allowed == null) everything else everything.filter { it.muscle in allowed }
     var q by remember { mutableStateOf("") }
     var muscle by remember { mutableStateOf<String?>(null) }
     var creating by remember { mutableStateOf(false) }
@@ -263,7 +273,7 @@ fun ExercisePicker(app: HealthApp, onDismiss: () -> Unit, onPick: (Exercise) -> 
     )
     if (creating) {
         var name by remember { mutableStateOf(q) }
-        var m by remember { mutableStateOf(muscle ?: "Chest") }
+        var m by remember { mutableStateOf(muscle ?: allowed?.first() ?: "Chest") }
         AlertDialog(
             onDismissRequest = { creating = false },
             title = { Text("New exercise") },
@@ -273,7 +283,7 @@ fun ExercisePicker(app: HealthApp, onDismiss: () -> Unit, onPick: (Exercise) -> 
                     Gap()
                     Text("Muscle group")
                     androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        listOf("Chest", "Back", "Shoulders", "Biceps", "Triceps", "Legs", "Glutes", "Core", "Cardio", "Other").forEach {
+                        listOf("Chest", "Back", "Shoulders", "Biceps", "Triceps", "Legs", "Glutes", "Core", "Cardio", "Other").filter { allowed == null || it in allowed }.forEach {
                             FilterChip(m == it, { m = it }, { Text(it) })
                         }
                     }

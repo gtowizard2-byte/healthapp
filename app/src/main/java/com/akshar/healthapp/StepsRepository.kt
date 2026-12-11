@@ -27,6 +27,11 @@ class StepsRepository(private val context: Context) {
 
     private val client by lazy { HealthConnectClient.getOrCreate(context) }
 
+    /** Background access lets the home-screen widget update by itself. Asked for along with steps. */
+    val requested = permissions + HealthPermission.PERMISSION_READ_HEALTH_DATA_IN_BACKGROUND
+
+    suspend fun granted(): Set<String> = client.permissionController.getGrantedPermissions()
+
     suspend fun hasPermissions(): Boolean =
         client.permissionController.getGrantedPermissions().containsAll(permissions)
 
@@ -104,7 +109,20 @@ sealed interface StepsState {
 class StepsModel(private val repo: StepsRepository) {
     private val _state = kotlinx.coroutines.flow.MutableStateFlow<StepsState>(StepsState.Loading)
     val state: kotlinx.coroutines.flow.StateFlow<StepsState> = _state
-    val permissions get() = repo.permissions
+    val permissions get() = repo.requested
+
+    /** Daily totals for the last [n] days, or null if steps can't be read. */
+    suspend fun days(n: Int): List<DaySteps>? = try {
+        if (repo.sdkStatus() != HealthConnectClient.SDK_AVAILABLE || !repo.hasPermissions()) null else repo.lastDays(n)
+    } catch (e: Exception) { null }
+
+    /** Today's steps without the app open, only if background access was granted. */
+    suspend fun todayInBackground(): Long? {
+        if (repo.sdkStatus() != HealthConnectClient.SDK_AVAILABLE) return null
+        val granted = repo.granted()
+        if (!granted.containsAll(repo.permissions) || HealthPermission.PERMISSION_READ_HEALTH_DATA_IN_BACKGROUND !in granted) return null
+        return repo.stepsToday()
+    }
 
     suspend fun refresh() {
         _state.value = when (repo.sdkStatus()) {
@@ -114,7 +132,9 @@ class StepsModel(private val repo: StepsRepository) {
                 if (!repo.hasPermissions()) StepsState.NeedsPermission
                 else {
                     val month = repo.lastDays(30)
-                    StepsState.Ready(repo.stepsToday(), month.takeLast(7), month, repo.latestToday(), Instant.now())
+                    val today = repo.stepsToday()
+                    HealthApp.app.prefs.update { it.copy(lastSteps = today.toInt(), lastStepsDate = LocalDate.now().toString()) }
+                    StepsState.Ready(today, month.takeLast(7), month, repo.latestToday(), Instant.now())
                 }
             } catch (e: Exception) {
                 StepsState.Error(e.message ?: "Something went wrong")

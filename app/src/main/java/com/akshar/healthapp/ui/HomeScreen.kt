@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.SelfImprovement
 import androidx.compose.material.icons.filled.Settings
@@ -69,7 +70,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
 
-private val ALL_TILES = listOf("steps", "food", "gym", "sleep", "meditate")
+private val ALL_TILES = listOf("steps", "food", "gym", "sleep", "meditate", "summary")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -89,6 +90,7 @@ fun HomeScreen(app: HealthApp, nav: NavHostController) {
     val rec by SleepRecorder.state.collectAsState()
     val update by Updater.state.collectAsState()
     val meditations by app.db.meditation().all().collectAsState(initial = emptyList())
+    val extras by app.db.extras().all().collectAsState(initial = emptyList())
 
     // Tile order, saved in settings. Unknown or missing tiles are fixed up so new ones always appear.
     val order = remember { mutableStateListOf<String>() }
@@ -214,6 +216,14 @@ fun HomeScreen(app: HealthApp, nav: NavHostController) {
                                                 n != null -> duration((n.endedAt ?: n.startedAt) - n.startedAt) + " in bed"
                                                 else -> "Track tonight"
                                             })
+                                    }
+                                    "summary" -> {
+                                        val ws = weekStartMillis()
+                                        val wk = weekWorkouts.count { it >= ws }
+                                        val ex = extras.count { it.at >= ws }
+                                        Square(Icons.Filled.Insights, "Summary", { nav.navigate("summary") },
+                                            value = "$wk + $ex", unit = "visits",
+                                            caption = "Week, month, year")
                                     }
                                     "meditate" -> {
                                         val m = minutesOn(meditations, LocalDate.now())

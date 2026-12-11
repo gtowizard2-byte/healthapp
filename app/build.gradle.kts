@@ -13,8 +13,8 @@ android {
         applicationId = "com.akshar.healthapp"
         minSdk = 28
         targetSdk = 36
-        versionCode = 6
-        versionName = "0.4"
+        versionCode = 7
+        versionName = "0.5"
         buildConfigField("String", "UPDATE_URL", "\"${(project.findProperty("updateUrl") as String?) ?: ""}\"")
     }
 

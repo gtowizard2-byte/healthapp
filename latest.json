@@ -1,6 +1,6 @@
 {
-  "versionCode": 6,
-  "versionName": "0.4",
-  "apkUrl": "https://raw.githubusercontent.com/gtowizard2-byte/healthapp/main/releases/HealthApp-0.4.apk",
-  "notes": "Home is now square tiles that fit on one screen. Hold a tile and drag to rearrange."
+  "versionCode": 7,
+  "versionName": "0.5",
+  "apkUrl": "https://raw.githubusercontent.com/gtowizard2-byte/healthapp/main/releases/HealthApp-0.5.apk",
+  "notes": "Swim, sauna and steam in Gym with weekly targets, a full-body routine builder, a Summary tile, and a home-screen widget."
 }

@@ -151,6 +151,10 @@ fun SettingsScreen(app: HealthApp, nav: NavHostController, section: String) {
                         FilterChip(p.restSeconds == s, { set { it.copy(restSeconds = s) } }, { Text(if (s < 120) "${s}s" else "${s / 60} min") })
                     }
                 }
+                Gap()
+                Text("Weekly targets", style = MaterialTheme.typography.titleSmall)
+                SettingRow("Gym days a week", "${p.gymDaysTarget}") { number("Gym days a week", { it.gymDaysTarget }) { x, v -> x.copy(gymDaysTarget = v) } }
+                SettingRow("Swim & sauna days a week", "${p.extraDaysTarget}") { number("Swim & sauna days", { it.extraDaysTarget }) { x, v -> x.copy(extraDaysTarget = v) } }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Buzz when rest is over", Modifier.weight(1f))
                     Switch(p.restBuzz, { v -> set { it.copy(restBuzz = v) } })

@@ -135,3 +135,11 @@ interface MeditationDao {
     @Query("SELECT * FROM meditation_sessions ORDER BY startedAt DESC") fun all(): Flow<List<MeditationSession>>
     @Query("SELECT * FROM meditation_sessions") suspend fun allNow(): List<MeditationSession>
 }
+
+@Dao
+interface ExtrasDao {
+    @Upsert suspend fun upsert(e: GymExtra)
+    @Delete suspend fun delete(e: GymExtra)
+    @Query("SELECT * FROM gym_extras ORDER BY at DESC") fun all(): Flow<List<GymExtra>>
+    @Query("SELECT * FROM gym_extras") suspend fun allNow(): List<GymExtra>
+}

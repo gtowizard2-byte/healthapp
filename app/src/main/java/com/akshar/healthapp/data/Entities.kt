@@ -160,3 +160,15 @@ data class MeditationSession(
     val note: String = "",
     val updatedAt: Long = now(),
 )
+
+/** Swim, sauna or steam room visit. */
+@Entity(tableName = "gym_extras")
+data class GymExtra(
+    @PrimaryKey val id: String = newId(),
+    val at: Long,
+    val type: String, // "swim", "sauna", "steam"
+    val minutes: Int,
+    val meters: Int = 0, // swim distance, 0 if not given
+    val note: String = "",
+    val updatedAt: Long = now(),
+)

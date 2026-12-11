@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">HealthApp</string>
+    <string name="widget_desc">Today\'s steps and calories left</string>
 </resources>

@@ -31,7 +31,11 @@ data class Prefs(
     val medInterval: Int = 0, // minutes between interval bells, 0 = off
     val medGoal: Int = 10, // minutes a day
     val medStartBell: Boolean = true,
-    val homeOrder: String = "steps,food,gym,sleep,meditate",
+    val homeOrder: String = "steps,food,gym,sleep,meditate,summary",
+    val gymDaysTarget: Int = 2,
+    val extraDaysTarget: Int = 2,
+    val lastSteps: Int = 0, // cached for the home-screen widget
+    val lastStepsDate: String = "",
 )
 
 class PrefsStore(private val context: Context) {
@@ -54,6 +58,10 @@ class PrefsStore(private val context: Context) {
         val medGoal = intPreferencesKey("med_goal")
         val medStartBell = booleanPreferencesKey("med_start_bell")
         val homeOrder = stringPreferencesKey("home_order")
+        val gymTarget = intPreferencesKey("gym_days_target")
+        val extraTarget = intPreferencesKey("extra_days_target")
+        val lastSteps = intPreferencesKey("last_steps")
+        val lastStepsDate = stringPreferencesKey("last_steps_date")
     }
 
     private fun read(p: Preferences) = Prefs().let { d ->
@@ -76,6 +84,10 @@ class PrefsStore(private val context: Context) {
             medGoal = p[K.medGoal] ?: d.medGoal,
             medStartBell = p[K.medStartBell] ?: d.medStartBell,
             homeOrder = p[K.homeOrder] ?: d.homeOrder,
+            gymDaysTarget = p[K.gymTarget] ?: d.gymDaysTarget,
+            extraDaysTarget = p[K.extraTarget] ?: d.extraDaysTarget,
+            lastSteps = p[K.lastSteps] ?: d.lastSteps,
+            lastStepsDate = p[K.lastStepsDate] ?: d.lastStepsDate,
         )
     }
 
@@ -91,6 +103,8 @@ class PrefsStore(private val context: Context) {
             p[K.theme] = n.theme; p[K.tags] = n.sleepTags; p[K.restBuzz] = n.restBuzz
             p[K.medMinutes] = n.medMinutes; p[K.medInterval] = n.medInterval; p[K.medGoal] = n.medGoal
             p[K.medStartBell] = n.medStartBell; p[K.homeOrder] = n.homeOrder
+            p[K.gymTarget] = n.gymDaysTarget; p[K.extraTarget] = n.extraDaysTarget
+            p[K.lastSteps] = n.lastSteps; p[K.lastStepsDate] = n.lastStepsDate
         }
     }
 }
