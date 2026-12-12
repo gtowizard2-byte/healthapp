@@ -13,6 +13,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -70,42 +74,29 @@ fun ShoppingScreen(app: HealthApp, nav: NavHostController) {
                 FilterChip(tab == 1, { tab = 1 }, { Text("To buy (${toBuy.size})") })
             }
             if (tab == 0) {
-                Text("Tick = you have it. Untick what you need, then open To buy.", style = MaterialTheme.typography.bodySmall)
+                Text("Open a section and untick what you need, then see To buy.", style = MaterialTheme.typography.bodySmall)
                 sections.forEach { sec ->
-                    val its = items.filter { it.sectionId == sec.id }.sortedWith(compareByDescending<ShoppingItem> { it.timesNeeded }.thenBy { it.position })
-                    StatCard {
-                        Text(sec.name, style = MaterialTheme.typography.titleMedium)
-                        its.forEach { i ->
-                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                                Checkbox(i.checked, { c ->
-                                    scope.launch { app.db.lists().upsertItem(i.copy(checked = c, timesNeeded = if (!c) i.timesNeeded + 1 else i.timesNeeded, updatedAt = now())) }
-                                })
-                                Text(i.name + if (i.quantity > 1) " x${i.quantity}" else "", Modifier.weight(1f),
-                                    color = if (i.checked) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
-                                IconButton(onClick = { scope.launch { app.db.lists().deleteItem(i) } }) {
-                                    Icon(Icons.Filled.Close, "Delete ${i.name}", tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
+                    val its = items.filter { it.sectionId == sec.id }
+                    val needed = its.count { !it.checked }
+                    StatCard(onClick = { nav.navigate("shopping/${sec.id}") }) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(sec.name, style = MaterialTheme.typography.titleMedium)
+                                Text(if (needed > 0) "$needed to buy · ${its.size} items" else "${its.size} items, all in", style = MaterialTheme.typography.bodySmall)
                             }
                         }
-                        var text by remember(sec.id) { mutableStateOf("") }
-                        fun add() {
-                            val n = text.trim(); if (n.isEmpty()) return
-                            text = ""
-                            scope.launch { app.db.lists().upsertItem(ShoppingItem(sectionId = sec.id, name = n, checked = true, position = (its.maxOfOrNull { it.position } ?: 0) + 1)) }
-                        }
-                        OutlinedTextField(text, { text = it }, placeholder = { Text("+ Add item") }, singleLine = true,
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { add() }),
-                            modifier = Modifier.fillMaxWidth())
                     }
                 }
                 var newSec by remember { mutableStateOf("") }
-                OutlinedTextField(newSec, { newSec = it }, label = { Text("New section") }, singleLine = true,
+                var adding by remember { mutableStateOf(false) }
+                if (adding) OutlinedTextField(newSec, { newSec = it }, label = { Text("New section name") }, singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = {
                         val n = newSec.trim()
                         if (n.isNotEmpty()) scope.launch { app.db.lists().upsertSection(ShoppingSection(name = n, position = (sections.maxOfOrNull { it.position } ?: 0) + 1)) }
-                        newSec = ""
+                        newSec = ""; adding = false
                     }), modifier = Modifier.fillMaxWidth())
+                else androidx.compose.material3.OutlinedButton(onClick = { adding = true }, modifier = Modifier.fillMaxWidth()) { Text("+ New section") }
             } else {
                 if (toBuy.isEmpty()) EmptyNote("Nothing to buy. Untick items in My lists to build a shopping list.")
                 StatCard {
@@ -144,4 +135,66 @@ suspend fun addToShopping(app: HealthApp, names: List<String>): Int {
         }
     }
     return added
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ShoppingSectionScreen(app: HealthApp, nav: NavHostController, id: String) {
+    val scope = rememberCoroutineScope()
+    val sections by app.db.lists().sections().collectAsState(initial = emptyList())
+    val all by app.db.lists().items().collectAsState(initial = emptyList())
+    val sec = sections.find { it.id == id }
+    val its = all.filter { it.sectionId == id }.sortedWith(compareByDescending<ShoppingItem> { it.timesNeeded }.thenBy { it.position })
+    var renaming by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
+    Scaffold(topBar = {
+        TopAppBar(title = { Text(sec?.name ?: "Section") },
+            navigationIcon = { IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+            actions = {
+                IconButton(onClick = { renaming = true }) { Icon(Icons.Filled.Edit, "Rename") }
+                IconButton(onClick = { deleting = true }) { Icon(Icons.Filled.Delete, "Delete section") }
+            })
+    }) { pad ->
+        Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+            Text("Tick = you have it. Untick what you need.", style = MaterialTheme.typography.bodySmall)
+            its.forEach { i ->
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Checkbox(i.checked, { c ->
+                        scope.launch { app.db.lists().upsertItem(i.copy(checked = c, timesNeeded = if (!c) i.timesNeeded + 1 else i.timesNeeded, updatedAt = now())) }
+                    })
+                    Text(i.name + if (i.quantity > 1) " x${i.quantity}" else "", Modifier.weight(1f),
+                        color = if (i.checked) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
+                    IconButton(onClick = { scope.launch { app.db.lists().deleteItem(i) } }) {
+                        Icon(Icons.Filled.Close, "Delete ${i.name}", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            var text by remember { mutableStateOf("") }
+            fun add() {
+                val n = text.trim(); if (n.isEmpty()) return
+                text = ""
+                scope.launch { app.db.lists().upsertItem(ShoppingItem(sectionId = id, name = n, checked = true, position = (its.maxOfOrNull { it.position } ?: 0) + 1)) }
+            }
+            Gap()
+            OutlinedTextField(text, { text = it }, placeholder = { Text("+ Add item") }, singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { add() }),
+                modifier = Modifier.fillMaxWidth())
+            Gap()
+        }
+    }
+    if (renaming && sec != null) {
+        var n by remember { mutableStateOf(sec.name) }
+        AlertDialog(onDismissRequest = { renaming = false }, title = { Text("Rename section") },
+            text = { OutlinedTextField(n, { n = it }, singleLine = true) },
+            confirmButton = { TextButton(onClick = {
+                if (n.isNotBlank()) scope.launch { app.db.lists().upsertSection(sec.copy(name = n.trim(), updatedAt = now())) }
+                renaming = false
+            }) { Text("Save") } },
+            dismissButton = { TextButton(onClick = { renaming = false }) { Text("Cancel") } })
+    }
+    if (deleting && sec != null) AlertDialog(onDismissRequest = { deleting = false }, title = { Text("Delete \"${sec.name}\" and its items?") },
+        confirmButton = { TextButton(onClick = {
+            scope.launch { its.forEach { app.db.lists().deleteItem(it) }; app.db.lists().deleteSection(sec); nav.popBackStack() }
+        }) { Text("Delete") } },
+        dismissButton = { TextButton(onClick = { deleting = false }) { Text("Cancel") } })
 }
