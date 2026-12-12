@@ -1,6 +1,6 @@
 {
-  "versionCode": 9,
-  "versionName": "0.7",
-  "apkUrl": "https://raw.githubusercontent.com/gtowizard2-byte/healthapp/main/releases/HealthApp-0.7.apk",
-  "notes": "Sleep charts (bedtime, duration, restlessness), weight tracker, Shopping list and Recipes inside Food."
+  "versionCode": 10,
+  "versionName": "0.7.1",
+  "apkUrl": "https://raw.githubusercontent.com/gtowizard2-byte/healthapp/main/releases/HealthApp-0.7.1.apk",
+  "notes": "Shopping lists are now section cards: tap a section to open its checklist, add, rename or delete sections."
 }

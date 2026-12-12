@@ -154,6 +154,7 @@ interface ListsDao {
 
     // shopping
     @Upsert suspend fun upsertSection(s: ShoppingSection)
+    @Delete suspend fun deleteSection(s: ShoppingSection)
     @Upsert suspend fun upsertItem(i: ShoppingItem)
     @Delete suspend fun deleteItem(i: ShoppingItem)
     @Query("SELECT * FROM shopping_sections ORDER BY position, name") fun sections(): Flow<List<ShoppingSection>>
