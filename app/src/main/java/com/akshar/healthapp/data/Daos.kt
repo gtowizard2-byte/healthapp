@@ -143,3 +143,34 @@ interface ExtrasDao {
     @Query("SELECT * FROM gym_extras ORDER BY at DESC") fun all(): Flow<List<GymExtra>>
     @Query("SELECT * FROM gym_extras") suspend fun allNow(): List<GymExtra>
 }
+
+@Dao
+interface ListsDao {
+    // weight
+    @Upsert suspend fun upsertWeight(w: WeightEntry)
+    @Delete suspend fun deleteWeight(w: WeightEntry)
+    @Query("SELECT * FROM weight_entries ORDER BY date, updatedAt") fun weights(): Flow<List<WeightEntry>>
+    @Query("SELECT * FROM weight_entries") suspend fun allWeights(): List<WeightEntry>
+
+    // shopping
+    @Upsert suspend fun upsertSection(s: ShoppingSection)
+    @Upsert suspend fun upsertItem(i: ShoppingItem)
+    @Delete suspend fun deleteItem(i: ShoppingItem)
+    @Query("SELECT * FROM shopping_sections ORDER BY position, name") fun sections(): Flow<List<ShoppingSection>>
+    @Query("SELECT * FROM shopping_sections ORDER BY position, name") suspend fun sectionsNow(): List<ShoppingSection>
+    @Query("SELECT * FROM shopping_items") fun items(): Flow<List<ShoppingItem>>
+    @Query("SELECT * FROM shopping_items") suspend fun itemsNow(): List<ShoppingItem>
+    @Query("UPDATE shopping_items SET checked = 1, updatedAt = :t WHERE lower(trim(name)) = :key AND checked = 0")
+    suspend fun tickByName(key: String, t: Long)
+
+    // recipes
+    @Upsert suspend fun upsertRecipe(r: Recipe)
+    @Query("DELETE FROM recipes WHERE id = :id") suspend fun deleteRecipe(id: String)
+    @Query("SELECT * FROM recipes ORDER BY favorite DESC, name COLLATE NOCASE") fun recipes(): Flow<List<Recipe>>
+    @Query("SELECT * FROM recipes WHERE id = :id") fun recipe(id: String): Flow<Recipe?>
+    @Query("SELECT * FROM recipes WHERE id = :id") suspend fun recipeNow(id: String): Recipe?
+    @Query("SELECT * FROM recipe_ingredients WHERE recipeId = :id ORDER BY position") fun ingredients(id: String): Flow<List<RecipeIngredient>>
+    @Query("SELECT * FROM recipe_ingredients WHERE recipeId = :id ORDER BY position") suspend fun ingredientsNow(id: String): List<RecipeIngredient>
+    @Upsert suspend fun upsertIngredients(i: List<RecipeIngredient>)
+    @Query("DELETE FROM recipe_ingredients WHERE recipeId = :id") suspend fun deleteIngredients(id: String)
+}

@@ -97,6 +97,10 @@ fun AppRoot(app: HealthApp, startRoute: MutableState<String?>) {
                 FoodAddScreen(app, nav, it.arguments?.getString("date")!!, it.arguments?.getString("meal")!!.toInt())
             }
             composable("meals") { SavedMealsScreen(app, nav) }
+            composable("shopping") { ShoppingScreen(app, nav) }
+            composable("recipes") { RecipesScreen(app, nav) }
+            composable("recipe/{id}") { RecipeScreen(app, nav, it.arguments?.getString("id")!!) }
+            composable("recipe_edit/{id}") { RecipeEditScreen(app, nav, it.arguments?.getString("id")!!) }
             composable("gym") { GymScreen(app, nav) }
             composable("fullbody") { FullBodyBuilderScreen(app, nav) }
             composable("summary") { SummaryScreen(app, nav) }

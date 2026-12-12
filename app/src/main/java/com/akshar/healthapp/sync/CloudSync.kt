@@ -46,6 +46,7 @@ object CloudSync {
     val TABLES = listOf(
         "foods", "food_entries", "saved_meals", "saved_meal_items", "exercises", "routines", "routine_exercises",
         "workouts", "workout_sets", "sleep_sessions", "meditation_sessions", "gym_extras",
+        "weight_entries", "shopping_sections", "shopping_items", "recipes", "recipe_ingredients",
     )
 
     data class State(

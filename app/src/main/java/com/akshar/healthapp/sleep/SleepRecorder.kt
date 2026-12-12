@@ -7,6 +7,10 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
@@ -62,6 +66,14 @@ object SleepRecorder {
         if (timeline.isEmpty()) return 0
         val weighted = timeline.sumOf { it.digitToInt() }
         return (100.0 * weighted / (timeline.length * 1.5)).roundToInt().coerceIn(0, 100)
+    }
+
+    /** Restlessness 0-100 from per-minute movement digits (0-3): mostly how many minutes had movement. */
+    fun restless(moves: String): Int {
+        if (moves.isEmpty()) return 0
+        val moving = moves.count { it != '0' }
+        val heavy = moves.count { it == '2' || it == '3' }
+        return (100.0 * (moving + heavy) * 2.0 / moves.length).roundToInt().coerceIn(0, 100)
     }
 }
 
@@ -155,7 +167,7 @@ class SleepRecorderService : Service() {
             }
             try { Thread.sleep(500) } catch (_: InterruptedException) { break }
         }
-        if (stopping) { finish(session, StringBuilder(), 0); return }
+        if (stopping) { finish(session, StringBuilder(), 0, StringBuilder()); return }
 
         val minBuf = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
         val rec = try {
@@ -163,7 +175,7 @@ class SleepRecorderService : Service() {
         } catch (e: Exception) { null }
         if (rec == null || rec.state != AudioRecord.STATE_INITIALIZED) {
             nm.notify(1, notification("Couldn't use the microphone"))
-            finish(session, StringBuilder(), 0); return
+            finish(session, StringBuilder(), 0, StringBuilder()); return
         }
         val recordStart = System.currentTimeMillis()
         SleepRecorder._state.value = SleepRecorder._state.value.copy(phase = SleepRecorder.Phase.RECORDING, recordingFrom = recordStart)
@@ -189,6 +201,22 @@ class SleepRecorderService : Service() {
         var clipPeak = 0.0
         var clipEndFrame = -1L
         var lastClipFrame = -10_000L
+
+        // Movement: the phone sits on the bed, so tossing and turning shows up as accelerometer wobble.
+        val moves = StringBuilder()
+        val sm = getSystemService(SensorManager::class.java)
+        val accel = sm?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+        var wobbles = 0
+        var last = Double.NaN
+        val listener = object : SensorEventListener {
+            override fun onSensorChanged(e: SensorEvent) {
+                val m = sqrt((e.values[0] * e.values[0] + e.values[1] * e.values[1] + e.values[2] * e.values[2]).toDouble())
+                if (!last.isNaN() && Math.abs(m - last) > 0.12) wobbles++
+                last = m
+            }
+            override fun onAccuracyChanged(s: Sensor?, a: Int) {}
+        }
+        if (accel != null) sm!!.registerListener(listener, accel, SensorManager.SENSOR_DELAY_NORMAL)
 
         rec.startRecording()
         try {
@@ -276,39 +304,44 @@ class SleepRecorderService : Service() {
                         when { m < 12 -> 1; m < 20 -> 2; else -> 3 }
                     }
                     timeline.append(level)
+                    val w = wobbles; wobbles = 0
+                    moves.append(when { w >= 60 -> 3; w >= 15 -> 2; w >= 3 -> 1; else -> 0 })
                     minuteEvents.clear()
-                    if (timeline.length % 5 == 0) saveProgress(session, recordStart, timeline)
+                    if (timeline.length % 5 == 0) saveProgress(session, recordStart, timeline, moves)
                 }
                 if (frameNo % 5 == 0L) {
                     SleepRecorder._state.value = SleepRecorder._state.value.copy(level = above.toFloat(), snores = snores)
                 }
             }
         } finally {
+            if (accel != null) sm?.unregisterListener(listener)
             try { rec.stop() } catch (_: Exception) {}
             rec.release()
         }
-        finish(session.copy(recordingFrom = recordStart), timeline, snores)
+        finish(session.copy(recordingFrom = recordStart), timeline, snores, moves)
     }
 
     private fun counts(t: CharSequence) = Triple(t.count { it == '1' }, t.count { it == '2' }, t.count { it == '3' })
 
-    private fun saveProgress(s: SleepSession, recordStart: Long, timeline: StringBuilder) {
+    private fun saveProgress(s: SleepSession, recordStart: Long, timeline: StringBuilder, moves: StringBuilder) {
         val (q, l, e) = counts(timeline)
         runBlocking {
             HealthApp.app.db.sleep().upsertSession(
                 s.copy(recordingFrom = recordStart, timeline = timeline.toString(), quietMin = q, loudMin = l, epicMin = e,
-                    score = SleepRecorder.score(timeline.toString()), updatedAt = System.currentTimeMillis())
+                    score = SleepRecorder.score(timeline.toString()),
+                    moves = moves.toString(), restless = SleepRecorder.restless(moves.toString()), updatedAt = System.currentTimeMillis())
             )
         }
     }
 
-    private fun finish(s: SleepSession, timeline: StringBuilder, snores: Int) {
+    private fun finish(s: SleepSession, timeline: StringBuilder, snores: Int, moves: StringBuilder) {
         val (q, l, e) = counts(timeline)
         val t = timeline.toString()
         runBlocking {
             HealthApp.app.db.sleep().upsertSession(
                 s.copy(endedAt = System.currentTimeMillis(), timeline = t, quietMin = q, loudMin = l, epicMin = e,
-                    score = SleepRecorder.score(t), updatedAt = System.currentTimeMillis())
+                    score = SleepRecorder.score(t),
+                    moves = moves.toString(), restless = SleepRecorder.restless(moves.toString()), updatedAt = System.currentTimeMillis())
             )
         }
     }
