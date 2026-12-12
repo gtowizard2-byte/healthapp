@@ -137,6 +137,8 @@ data class SleepSession(
     val tags: String = "", // comma separated
     val rating: Int = 0, // 1-5 how rested, 0 = not set
     val notes: String = "",
+    val moves: String = "", // one digit per minute, 0-3 phone/bed movement (accelerometer)
+    val restless: Int = 0, // 0-100 restlessness score
     val updatedAt: Long = now(),
 )
 
@@ -170,5 +172,61 @@ data class GymExtra(
     val minutes: Int,
     val meters: Int = 0, // swim distance, 0 if not given
     val note: String = "",
+    val updatedAt: Long = now(),
+)
+
+/** Body weight, always stored in kg. */
+@Entity(tableName = "weight_entries")
+data class WeightEntry(
+    @PrimaryKey val id: String = newId(),
+    val date: String, // yyyy-MM-dd
+    val kg: Double,
+    val note: String = "",
+    val updatedAt: Long = now(),
+)
+
+/** A shopping section is a master checklist: checked = "I have it", unchecked = "I need it". */
+@Entity(tableName = "shopping_sections")
+data class ShoppingSection(
+    @PrimaryKey val id: String = newId(),
+    val name: String,
+    val position: Int = 0,
+    val updatedAt: Long = now(),
+)
+
+@Entity(tableName = "shopping_items")
+data class ShoppingItem(
+    @PrimaryKey val id: String = newId(),
+    val sectionId: String,
+    val name: String,
+    val quantity: Int = 1,
+    val checked: Boolean = true,
+    val position: Int = 0,
+    val timesNeeded: Int = 0, // how often it has been unticked; used to order by frequency
+    val updatedAt: Long = now(),
+)
+
+@Entity(tableName = "recipes")
+data class Recipe(
+    @PrimaryKey val id: String = newId(),
+    val name: String,
+    val servings: Int = 1,
+    val prepMinutes: Int = 0,
+    val method: String = "",
+    val notes: String = "",
+    val source: String = "",
+    val savedMealId: String? = null,
+    val favorite: Boolean = false,
+    val updatedAt: Long = now(),
+)
+
+@Entity(tableName = "recipe_ingredients")
+data class RecipeIngredient(
+    @PrimaryKey val id: String = newId(),
+    val recipeId: String,
+    val name: String,
+    val quantity: String = "",
+    val foodId: String? = null,
+    val position: Int = 0,
     val updatedAt: Long = now(),
 )

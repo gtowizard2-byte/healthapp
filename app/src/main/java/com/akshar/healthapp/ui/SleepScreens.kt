@@ -136,6 +136,7 @@ fun SleepScreen(app: HealthApp, nav: NavHostController) {
                     Text("Average: ${recent.map { it.score }.average().toInt()} · 0 is silent, 100 is loud snoring all night",
                         style = MaterialTheme.typography.bodySmall)
                 }
+                SleepInsights(sessions)
                 TagComparison(sessions, prefs)
             }
 
@@ -272,6 +273,11 @@ fun NightScreen(app: HealthApp, nav: NavHostController, id: String) {
                 }
                 Gap()
                 Timeline(n.timeline, Modifier.fillMaxWidth().height(80.dp))
+                if (n.moves.isNotEmpty()) {
+                    Gap()
+                    Text("Restlessness ${n.restless} · movement through the night", style = MaterialTheme.typography.bodySmall)
+                    Timeline(n.moves, Modifier.fillMaxWidth().height(40.dp))
+                }
                 Row {
                     Text(clock(n.recordingFrom), style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
                     Text(clock(n.recordingFrom + n.timeline.length * 60_000L), style = MaterialTheme.typography.labelSmall)

@@ -26,6 +26,8 @@ class HealthApp : Application() {
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CH_SLEEP, "Sleep recording", NotificationManager.IMPORTANCE_LOW))
         nm.createNotificationChannel(NotificationChannel(CH_REST, "Rest timer", NotificationManager.IMPORTANCE_HIGH))
+        nm.createNotificationChannel(NotificationChannel(CH_WEIGHT, "Weigh-in reminder", NotificationManager.IMPORTANCE_DEFAULT))
+        WeightReminderWorker.schedule(this)
         scope.launch {
             if (db.food().count() == 0) db.food().upsertFoods(Seed.foods)
             if (db.gym().exerciseCount() == 0) db.gym().upsertExercises(Seed.exercises)
@@ -58,6 +60,7 @@ class HealthApp : Application() {
     companion object {
         const val CH_SLEEP = "sleep"
         const val CH_REST = "rest"
+        const val CH_WEIGHT = "weight"
         lateinit var app: HealthApp
     }
 }

@@ -77,6 +77,8 @@ fun SummaryScreen(app: HealthApp, nav: NavHostController) {
             }
             Text("${day(from)} to today, compared with the ${PERIODS[period].first.lowercase()} before", style = MaterialTheme.typography.bodySmall)
 
+            WeightCard(app)
+
             // Steps
             val st = steps
             Section("Steps", if (st == null) listOf(Line("Steps", "Not available")) else {
@@ -128,6 +130,7 @@ fun SummaryScreen(app: HealthApp, nav: NavHostController) {
                     Line("Average time in bed", if (now.isEmpty()) "–" else duration(now.map { (it.endedAt ?: it.startedAt) - it.startedAt }.average().toLong())),
                     Line("Loud snoring per night", if (now.isEmpty()) "–" else "${now.map { it.loudMin + it.epicMin }.average().toInt()} min"),
                     Line("Quietest night", now.minByOrNull { it.score }?.let { "${it.score} (${day(it.startedAt)})" } ?: "–"),
+                    Line("Average restlessness", if (now.isEmpty()) "–" else "${now.map { it.restless }.average().toInt()}"),
                 ))
             }
 

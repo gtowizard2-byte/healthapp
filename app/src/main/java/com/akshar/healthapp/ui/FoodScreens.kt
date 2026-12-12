@@ -21,6 +21,8 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
@@ -94,6 +96,8 @@ fun FoodScreen(app: HealthApp, nav: NavHostController) {
             title = { Text("Food") },
             actions = {
                 IconButton(onClick = { nav.navigate("meals") }) { Icon(Icons.Filled.Bookmarks, "Saved meals") }
+                IconButton(onClick = { nav.navigate("shopping") }) { Icon(Icons.Filled.ShoppingCart, "Shopping list") }
+                IconButton(onClick = { nav.navigate("recipes") }) { Icon(Icons.Filled.MenuBook, "Recipes") }
                 IconButton(onClick = { nav.navigate("settings/food") }) { Icon(Icons.Filled.Settings, "Food settings") }
             },
         )
