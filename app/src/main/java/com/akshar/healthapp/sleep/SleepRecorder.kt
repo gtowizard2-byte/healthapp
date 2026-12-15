@@ -130,6 +130,7 @@ class SleepRecorderService : Service() {
         wakeLock = getSystemService(PowerManager::class.java)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "HealthApp:sleep").apply { acquire(14 * 3_600_000L) }
         stopping = false
+        com.akshar.healthapp.block.SleepBlock.start(this)
         SleepRecorder._state.value = SleepRecorder.State(
             SleepRecorder.Phase.WAITING, session.id, session.startedAt, session.recordingFrom,
         )
@@ -137,6 +138,7 @@ class SleepRecorderService : Service() {
     }
 
     private fun end() {
+        com.akshar.healthapp.block.SleepBlock.stop(this)
         stopping = true
         worker?.join(5_000)
         worker = null

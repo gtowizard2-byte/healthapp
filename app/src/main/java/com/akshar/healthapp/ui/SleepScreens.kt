@@ -101,7 +101,7 @@ fun SleepScreen(app: HealthApp, nav: NavHostController) {
                         Button(onClick = {
                             if (ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) SleepRecorder.start(ctx)
                             else micLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                        }, modifier = Modifier.fillMaxWidth()) { Text("Start sleep tracking") }
+                        }, modifier = Modifier.fillMaxWidth()) { Text("Start sleep mode") }
                         if (micDenied) Text("HealthApp needs the microphone to hear snoring. You can allow it in Settings > Apps > HealthApp > Permissions.",
                             color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                         TextButton(onClick = { nav.navigate("settings/sleep") }) { Text("Change delay or sensitivity") }
@@ -125,6 +125,8 @@ fun SleepScreen(app: HealthApp, nav: NavHostController) {
                     }
                 }
             }
+
+            SleepModeCard()
 
             if (sessions.isNotEmpty()) {
                 val recent = sessions.take(14).reversed()

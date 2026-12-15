@@ -1,6 +1,6 @@
 {
-  "versionCode": 10,
-  "versionName": "0.7.1",
-  "apkUrl": "https://raw.githubusercontent.com/gtowizard2-byte/healthapp/main/releases/HealthApp-0.7.1.apk",
-  "notes": "Shopping lists are now section cards: tap a section to open its checklist, add, rename or delete sections."
+  "versionCode": 11,
+  "versionName": "0.8",
+  "apkUrl": "https://raw.githubusercontent.com/gtowizard2-byte/healthapp/main/releases/HealthApp-0.8.apk",
+  "notes": "Sleep mode: one tap starts tracking and blocks apps you pick until an hour after you wake. Optional auto-start from Samsung Sleep mode."
 }
