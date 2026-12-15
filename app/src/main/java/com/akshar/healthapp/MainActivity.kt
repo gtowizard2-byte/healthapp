@@ -34,6 +34,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         startRoute.value = intent?.getStringExtra("route")
+        maybeAutoStart(intent)
         val app = application as HealthApp
         // While the app is on screen, pick up anything logged from chat every minute.
         lifecycleScope.launch {
@@ -50,6 +51,23 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         intent.getStringExtra("route")?.let { startRoute.value = it }
+        maybeAutoStart(intent)
+    }
+
+    /**
+     * For Samsung Modes and Routines: "When Sleep mode turns on -> Open app HealthApp". If that's enabled in sleep
+     * settings and the app is opened at night with no destination, sleep tracking starts (android won't let it start from the background).
+     */
+    private fun maybeAutoStart(i: Intent?) {
+        if (i?.hasExtra("route") == true) return
+        val sp = getSharedPreferences("sleep_block", MODE_PRIVATE)
+        if (!sp.getBoolean("auto_open", false)) return
+        val hour = java.time.LocalTime.now().hour
+        if (hour in 5..19) return
+        if (com.akshar.healthapp.sleep.SleepRecorder.state.value.phase != com.akshar.healthapp.sleep.SleepRecorder.Phase.IDLE) return
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) return
+        com.akshar.healthapp.sleep.SleepRecorder.start(this)
+        startRoute.value = "sleep"
     }
 }
 

@@ -1,4 +1,5 @@
 <resources>
     <string name="app_name">HealthApp</string>
     <string name="widget_desc">Today\'s steps and calories left</string>
+    <string name="block_desc">Lets HealthApp show a go-to-sleep screen when you open apps you chose to block during sleep mode. It does not read your screen.</string>
 </resources>
