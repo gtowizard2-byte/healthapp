@@ -84,6 +84,21 @@ import java.time.ZoneId
 
 fun est1rm(kg: Double, reps: Int) = if (reps <= 0) 0.0 else kg * (1 + reps / 30.0)
 
+/** Pre-fills an exercise: last time's warm-up sets first, then [workingCount] working sets (min of last time's count if null). */
+suspend fun prefillExercise(gym: GymDao, workoutId: String, exerciseId: String, order: Int, prevAll: List<WorkoutSet>, workingCount: Int) {
+    val warm = prevAll.filter { it.type == SetType.WARMUP }
+    val work = prevAll.filter { it.type != SetType.WARMUP }
+    warm.forEachIndexed { i, p ->
+        gym.upsertSet(WorkoutSet(workoutId = workoutId, exerciseId = exerciseId, exerciseOrder = order, setIndex = i,
+            weightKg = p.weightKg, reps = p.reps, type = SetType.WARMUP))
+    }
+    repeat(workingCount) { i ->
+        val p = work.getOrNull(i) ?: work.lastOrNull()
+        gym.upsertSet(WorkoutSet(workoutId = workoutId, exerciseId = exerciseId, exerciseOrder = order, setIndex = warm.size + i,
+            weightKg = p?.weightKg ?: 0.0, reps = p?.reps ?: 0))
+    }
+}
+
 /** Creates a workout, pre-filling sets from a routine with last time's numbers. */
 suspend fun startWorkout(app: HealthApp, routine: Routine?) {
     val gym = app.db.gym()
@@ -91,12 +106,7 @@ suspend fun startWorkout(app: HealthApp, routine: Routine?) {
     gym.upsertWorkout(w)
     if (routine != null) {
         gym.routineExercisesNow(routine.id).forEachIndexed { order, re ->
-            val prev = gym.previousSets(re.exerciseId, w.id).filter { it.type != SetType.WARMUP }
-            repeat(re.sets) { i ->
-                val p = prev.getOrNull(i) ?: prev.lastOrNull()
-                gym.upsertSet(WorkoutSet(workoutId = w.id, exerciseId = re.exerciseId, exerciseOrder = order, setIndex = i,
-                    weightKg = p?.weightKg ?: 0.0, reps = p?.reps ?: 0))
-            }
+            prefillExercise(gym, w.id, re.exerciseId, order, gym.previousSets(re.exerciseId, w.id), re.sets)
         }
     }
 }
@@ -450,13 +460,9 @@ fun ActiveWorkoutScreen(app: HealthApp, nav: NavHostController) {
         picking = false
         scope.launch {
             val order = (groups.keys.maxOrNull() ?: -1) + 1
-            val prev = gym.previousSets(e.id, w.id).filter { it.type != SetType.WARMUP }
-            previous[e.id] = gym.previousSets(e.id, w.id)
-            repeat(maxOf(prev.size, 3)) { i ->
-                val p = prev.getOrNull(i) ?: prev.lastOrNull()
-                gym.upsertSet(WorkoutSet(workoutId = w.id, exerciseId = e.id, exerciseOrder = order, setIndex = i,
-                    weightKg = p?.weightKg ?: 0.0, reps = p?.reps ?: 0))
-            }
+            val prevAll = gym.previousSets(e.id, w.id)
+            previous[e.id] = prevAll
+            prefillExercise(gym, w.id, e.id, order, prevAll, maxOf(prevAll.count { it.type != SetType.WARMUP }, 3))
         }
     }
 
