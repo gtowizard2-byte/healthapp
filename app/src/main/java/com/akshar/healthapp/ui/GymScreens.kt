@@ -69,6 +69,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.akshar.healthapp.HealthApp
+import com.akshar.healthapp.data.GymDao
 import com.akshar.healthapp.data.Exercise
 import com.akshar.healthapp.data.Prefs
 import com.akshar.healthapp.data.Routine
