@@ -89,8 +89,8 @@ fun MeditationScreen(app: HealthApp, nav: NavHostController) {
             actions = { IconButton(onClick = { nav.navigate("settings/meditate") }) { Icon(Icons.Filled.Settings, "Meditation settings") } },
         )
     }) { pad ->
-        Column(
-            Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+        PagedColumn(
+            Modifier.padding(pad).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             StatCard {

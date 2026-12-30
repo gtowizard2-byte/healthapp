@@ -67,7 +67,7 @@ fun ShoppingScreen(app: HealthApp, nav: NavHostController) {
         TopAppBar(title = { Text("Shopping") },
             navigationIcon = { IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } })
     }) { pad ->
-        Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+        PagedColumn(Modifier.padding(pad).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 FilterChip(tab == 0, { tab = 0 }, { Text("My lists") })
@@ -155,7 +155,7 @@ fun ShoppingSectionScreen(app: HealthApp, nav: NavHostController, id: String) {
                 IconButton(onClick = { deleting = true }) { Icon(Icons.Filled.Delete, "Delete section") }
             })
     }) { pad ->
-        Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+        PagedColumn(Modifier.padding(pad).padding(horizontal = 16.dp)) {
             Text("Tick = you have it. Untick what you need.", style = MaterialTheme.typography.bodySmall)
             its.forEach { i ->
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {

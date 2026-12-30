@@ -4,6 +4,7 @@ import androidx.compose.animation.core.animateIntOffsetAsState
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.verticalScroll
@@ -37,6 +38,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.SideEffect
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -71,6 +83,9 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
 
+val TodayCardHeight = 150.dp
+private val LocalTileLong = androidx.compose.runtime.staticCompositionLocalOf<() -> Unit> { {} }
+private fun tileName(id: String) = id.replaceFirstChar { it.uppercase() }
 private val ALL_TILES = listOf("steps", "food", "gym", "sleep", "meditate", "summary")
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -95,15 +110,15 @@ fun HomeScreen(app: HealthApp, nav: NavHostController) {
 
     // Tile order, saved in settings. Unknown or missing tiles are fixed up so new ones always appear.
     val order = remember { mutableStateListOf<String>() }
-    var dragging by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(prefs.homeOrder) {
-        if (dragging != null) return@LaunchedEffect
         val saved = prefs.homeOrder.split(",").filter { it in ALL_TILES }.distinct()
         order.clear(); order.addAll(saved + ALL_TILES.filter { it !in saved })
     }
-    var dragPos by remember { mutableStateOf(Offset.Zero) }
+    var moving by remember { mutableStateOf<String?>(null) }
+    var pageIds by remember { mutableStateOf<List<List<String>>>(emptyList()) }
 
     val greeting = when (LocalTime.now().hour) { in 5..11 -> "Good morning"; in 12..17 -> "Good afternoon"; else -> "Good evening" }
+    fun save() { val s = order.joinToString(","); scope.launch { app.prefs.update { it.copy(homeOrder = s) } } }
 
     Scaffold(topBar = {
         TopAppBar(
@@ -116,67 +131,69 @@ fun HomeScreen(app: HealthApp, nav: NavHostController) {
             actions = { IconButton(onClick = { nav.navigate("settings/app") }) { Icon(Icons.Filled.Settings, "App settings") } },
         )
     }) { pad ->
-        Column(Modifier.fillMaxSize().padding(pad).verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 16.dp)) {
-            if (update is Updater.State.Available) {
-                Card(onClick = { nav.navigate("settings/app") }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                    modifier = Modifier.padding(bottom = 8.dp)) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.SystemUpdate, null); HGap(10)
-                        Text("Version ${(update as Updater.State.Available).release.versionName} is ready. Tap to update.", style = MaterialTheme.typography.bodyMedium)
-                    }
+        BoxWithConstraints(Modifier.fillMaxSize().padding(pad).padding(horizontal = 16.dp)) {
+            val gap = 12.dp
+            val cell = (maxWidth - gap) / 2
+            val banner = if (update is Updater.State.Available) 60.dp else 0.dp
+            val fs = LocalDensity.current.fontScale.coerceAtLeast(1f)
+            val tileH = maxOf(cell * 0.85f, 150.dp * fs)
+            val top = TodayCardHeight * fs + 12.dp + banner
+            // Pack tile rows onto pages by height. The first page also holds the Today card (and the update notice).
+            val wideH = maxOf(cell * 0.7f, 120.dp * fs)
+            val pagesOfRows = mutableListOf<MutableList<List<String>>>()
+            run {
+                val allRows = mutableListOf<List<String>>()
+                order.forEach { id ->
+                    val last = allRows.lastOrNull()
+                    if (id == "steps") allRows += listOf(id)
+                    else if (last != null && last.size == 1 && last[0] != "steps") allRows[allRows.lastIndex] = last + id
+                    else allRows += listOf(id)
+                }
+                var used = 0.dp
+                var budget = maxHeight - top
+                pagesOfRows.add(mutableListOf())
+                allRows.forEach { r ->
+                    val h = if (r[0] == "steps") wideH else tileH
+                    if (pagesOfRows.last().isNotEmpty() && used + h > budget) { pagesOfRows.add(mutableListOf()); used = 0.dp; budget = maxHeight }
+                    pagesOfRows.last().add(r)
+                    used += h + gap
                 }
             }
+            val pageCount = pagesOfRows.size
+            SideEffect { pageIds = pagesOfRows.map { rows -> rows.flatten() } }
+            LaunchedEffect(pageCount) { if (PageNav.count != pageCount) PageNav.count = pageCount; if (PageNav.page >= pageCount) PageNav.page = 0 }
+            androidx.compose.runtime.DisposableEffect(Unit) { onDispose { PageNav.count = 0 } }
+            val page = PageNav.page.coerceIn(0, pageCount - 1)
+            var drag by remember { mutableStateOf(0f) }
 
-            TodayCard(app)
-
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val gap = 12.dp
-                val cell = (maxWidth - gap) / 2
-                val cellPx = with(density) { cell.toPx() }
-                val gapPx = with(density) { gap.toPx() }
-                fun posOf(i: Int) = Offset((i % 2) * (cellPx + gapPx), (i / 2) * (cellPx + gapPx))
-                val rows = (order.size + 1) / 2
-                Box(Modifier.fillMaxWidth().height(cell * rows + gap * (rows - 1))) {
-                    order.forEachIndexed { index, id ->
-                        key(id) {
-                            val isDragging = dragging == id
-                            val target = posOf(index)
-                            val animated by animateIntOffsetAsState(IntOffset(target.x.roundToInt(), target.y.roundToInt()), label = "tile")
-                            val shown = if (isDragging) IntOffset(dragPos.x.roundToInt(), dragPos.y.roundToInt()) else animated
-                            Box(
-                                Modifier
-                                    .offset { shown }
-                                    .size(cell)
-                                    .zIndex(if (isDragging) 1f else 0f)
-                                    .scale(if (isDragging) 1.05f else 1f)
-                                    .shadow(if (isDragging) 12.dp else 0.dp, MaterialTheme.shapes.medium)
-                                    .pointerInput(id) {
-                                        detectDragGesturesAfterLongPress(
-                                            onDragStart = {
-                                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                dragging = id
-                                                dragPos = posOf(order.indexOf(id))
-                                            },
-                                            onDrag = { change, amount ->
-                                                change.consume()
-                                                dragPos += amount
-                                                val cx = dragPos.x + cellPx / 2
-                                                val cy = dragPos.y + cellPx / 2
-                                                val col = if (cx < cellPx + gapPx / 2) 0 else 1
-                                                val row = (cy / (cellPx + gapPx)).toInt().coerceIn(0, rows - 1)
-                                                val to = (row * 2 + col).coerceIn(0, order.lastIndex)
-                                                val from = order.indexOf(id)
-                                                if (to != from) { order.removeAt(from); order.add(to, id) }
-                                            },
-                                            onDragEnd = {
-                                                dragging = null
-                                                val saved = order.joinToString(",")
-                                                scope.launch { app.prefs.update { it.copy(homeOrder = saved) } }
-                                            },
-                                            onDragCancel = { dragging = null },
-                                        )
-                                    },
-                            ) {
+            Column(
+                Modifier.fillMaxSize().pointerInput(pageCount) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { drag = 0f },
+                        onDragEnd = { if (drag < -90) PageNav.swipe(1) else if (drag > 90) PageNav.swipe(-1) },
+                        onHorizontalDrag = { _, dx -> drag += dx },
+                    )
+                },
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (page == 0) {
+                    if (update is Updater.State.Available) {
+                        Card(onClick = { nav.navigate("settings/app") }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                            modifier = Modifier.height(48.dp)) {
+                            Row(Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Filled.SystemUpdate, null); HGap(10)
+                                Text("Version ${(update as Updater.State.Available).release.versionName} is ready. Tap to update.", style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                    }
+                    TodayCard(app)
+                }
+                val rowsOfTiles = pagesOfRows[page]
+                rowsOfTiles.forEach { pair ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                        pair.forEach { id ->
+                            Box(if (id == "steps") Modifier.fillMaxWidth().height(wideH) else Modifier.width(cell).height(tileH)) {
+                              androidx.compose.runtime.CompositionLocalProvider(LocalTileLong provides { haptics.performHapticFeedback(HapticFeedbackType.LongPress); moving = id }) {
                                 when (id) {
                                     "steps" -> {
                                         val s = steps
@@ -202,7 +219,7 @@ fun HomeScreen(app: HealthApp, nav: NavHostController) {
                                         val a = active
                                         val last = history.firstOrNull()
                                         Square(Icons.Filled.FitnessCenter, "Gym", { if (a != null) nav.navigate("workout") else nav.goTab("gym") },
-                                            value = "${weekWorkouts.size}", unit = "this week",
+                                            value = "${weekWorkouts.count { it >= weekStartMillis() }}", unit = "this week",
                                             caption = when {
                                                 a != null -> "In progress: tap"
                                                 last != null -> "Last: ${day(last.startedAt)}"
@@ -237,21 +254,46 @@ fun HomeScreen(app: HealthApp, nav: NavHostController) {
                                             progress = m.toDouble() / prefs.medGoal)
                                     }
                                 }
+                              }
                             }
                         }
                     }
                 }
             }
-            Spacer(Modifier.height(10.dp))
-            Text("Hold a tile, then drag it to move it.", style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth(),
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
     }
-}
 
-@Composable
-private fun key(id: String, content: @Composable () -> Unit) = androidx.compose.runtime.key(id) { content() }
+    moving?.let { id ->
+        val idx = order.indexOf(id)
+        AlertDialog(
+            onDismissRequest = { moving = null },
+            title = { Text("Move ${tileName(id)}") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Tiles move between pages and around a page.", style = MaterialTheme.typography.bodySmall)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(enabled = idx > 0, onClick = { order.removeAt(idx); order.add(idx - 1, id); save(); moving = null }) { Text("Earlier") }
+                        TextButton(enabled = idx < order.lastIndex, onClick = { order.removeAt(idx); order.add(idx + 1, id); save(); moving = null }) { Text("Later") }
+                    }
+                    val total = pageIds.size
+                    Text("Send to page", style = MaterialTheme.typography.labelMedium)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for (p in 0 until total) {
+                            val start = pageIds.take(p).sumOf { it.size }
+                            TextButton(onClick = {
+                                order.removeAt(idx)
+                                order.add(start.coerceAtMost(order.size), id)
+                                save(); moving = null
+                            }) { Text("${p + 1}") }
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { moving = null }) { Text("Close") } },
+        )
+    }
+}
 
 /** Guess which meal you're logging from the time of day. */
 fun mealNow(): Int = when (LocalTime.now().hour) { in 4..10 -> 0; in 11..15 -> 1; in 16..21 -> 2; else -> 3 }
@@ -261,10 +303,16 @@ private fun Square(
     icon: ImageVector, title: String, onClick: () -> Unit,
     value: String, unit: String = "", caption: String, progress: Double? = null,
 ) {
-    Card(onClick = onClick, modifier = Modifier.fillMaxSize()) {
+    val onLong = LocalTileLong.current
+    val accent = when (title) { "Steps" -> Accent.steps; "Food" -> Accent.food; "Gym" -> Accent.gym; "Sleep" -> Accent.sleep; "Meditate" -> Accent.meditate; else -> Accent.summary }
+    Card(modifier = Modifier.fillMaxSize().combinedClickable(onClick = onClick, onLongClick = onLong)) {
         Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp)); HGap(6)
+                Box(Modifier.size(34.dp).background(accent.copy(alpha = 0.18f), androidx.compose.foundation.shape.RoundedCornerShape(12.dp)),
+                    contentAlignment = Alignment.Center) {
+                    Icon(icon, null, tint = accent, modifier = Modifier.size(20.dp))
+                }
+                HGap(8)
                 Text(title, style = MaterialTheme.typography.titleSmall)
             }
             Column {
@@ -278,7 +326,7 @@ private fun Square(
                 Text(caption, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            if (progress != null) Progress(progress.coerceAtLeast(0.0), 1.0) else Spacer(Modifier.height(8.dp))
+            if (progress != null) Progress(progress.coerceAtLeast(0.0), 1.0, accent) else Spacer(Modifier.height(8.dp))
         }
     }
 }
