@@ -1,6 +1,6 @@
 {
-  "versionCode": 12,
-  "versionName": "0.9",
-  "apkUrl": "https://raw.githubusercontent.com/gtowizard2-byte/healthapp/main/releases/HealthApp-0.9.apk",
-  "notes": "New cleaner look across the whole app (consistent dark/light theme, rounded cards). Warm-up sets now come back when you start a routine or add an exercise."
+  "versionCode": 13,
+  "versionName": "0.10",
+  "apkUrl": "https://raw.githubusercontent.com/gtowizard2-byte/healthapp/main/releases/HealthApp-0.10.apk",
+  "notes": "New cleaner look across the whole app. Today card on Home shows your calendar and planned times. Warm-up sets now come back when you start a routine or add an exercise."
 }

@@ -230,3 +230,13 @@ data class RecipeIngredient(
     val position: Int = 0,
     val updatedAt: Long = now(),
 )
+
+/** One planned time for a day (lunch, gym, stop screens...). Set from chat via Supabase, shown on Home. */
+@Entity(tableName = "day_plan")
+data class PlanItem(
+    @PrimaryKey val id: String = newId(),
+    val date: String, // yyyy-MM-dd
+    val time: String, // HH:mm, UK time
+    val label: String,
+    val updatedAt: Long = now(),
+)

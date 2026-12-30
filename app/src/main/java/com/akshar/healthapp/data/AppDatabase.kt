@@ -12,9 +12,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         Food::class, FoodEntry::class, SavedMeal::class, SavedMealItem::class,
         Exercise::class, Routine::class, RoutineExercise::class, Workout::class, WorkoutSet::class,
         SleepSession::class, SnoreClip::class, MeditationSession::class, GymExtra::class,
-        WeightEntry::class, ShoppingSection::class, ShoppingItem::class, Recipe::class, RecipeIngredient::class,
+        WeightEntry::class, ShoppingSection::class, ShoppingItem::class, Recipe::class, RecipeIngredient::class, PlanItem::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -29,7 +29,7 @@ abstract class AppDatabase : RoomDatabase() {
         @Volatile private var instance: AppDatabase? = null
         fun get(context: Context): AppDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, "healthapp.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 .addCallback(object : RoomDatabase.Callback() {
                     override fun onOpen(db: SupportSQLiteDatabase) = com.akshar.healthapp.sync.CloudSync.installTriggers(db)
                 })
@@ -68,5 +68,12 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
         db.execSQL("CREATE TABLE IF NOT EXISTS `shopping_items` (`id` TEXT NOT NULL, `sectionId` TEXT NOT NULL, `name` TEXT NOT NULL, `quantity` INTEGER NOT NULL, `checked` INTEGER NOT NULL, `position` INTEGER NOT NULL, `timesNeeded` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))")
         db.execSQL("CREATE TABLE IF NOT EXISTS `recipes` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `servings` INTEGER NOT NULL, `prepMinutes` INTEGER NOT NULL, `method` TEXT NOT NULL, `notes` TEXT NOT NULL, `source` TEXT NOT NULL, `savedMealId` TEXT, `favorite` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))")
         db.execSQL("CREATE TABLE IF NOT EXISTS `recipe_ingredients` (`id` TEXT NOT NULL, `recipeId` TEXT NOT NULL, `name` TEXT NOT NULL, `quantity` TEXT NOT NULL, `foodId` TEXT, `position` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))")
+    }
+}
+
+/** 0.10 added the day plan shown on Home. */
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `day_plan` (`id` TEXT NOT NULL, `date` TEXT NOT NULL, `time` TEXT NOT NULL, `label` TEXT NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))")
     }
 }
