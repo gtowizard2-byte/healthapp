@@ -146,6 +146,8 @@ interface ExtrasDao {
 
 @Dao
 interface ListsDao {
+    @Query("SELECT * FROM day_plan WHERE date = :date ORDER BY time") fun plan(date: String): Flow<List<PlanItem>>
+
     // weight
     @Upsert suspend fun upsertWeight(w: WeightEntry)
     @Delete suspend fun deleteWeight(w: WeightEntry)

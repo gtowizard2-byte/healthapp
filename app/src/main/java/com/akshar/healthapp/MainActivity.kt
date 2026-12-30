@@ -25,6 +25,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.akshar.healthapp.data.Prefs
 import com.akshar.healthapp.ui.AppRoot
+import com.akshar.healthapp.ui.HealthTheme
 
 class MainActivity : ComponentActivity() {
     /** Screen to open when launched from a notification (e.g. the sleep recorder). */
@@ -69,18 +70,4 @@ class MainActivity : ComponentActivity() {
         com.akshar.healthapp.sleep.SleepRecorder.start(this)
         startRoute.value = "sleep"
     }
-}
-
-private val Brand = Color(0xFF0E7C66)
-
-@Composable
-fun HealthTheme(theme: Int, content: @Composable () -> Unit) {
-    val ctx = LocalContext.current
-    val dark = when (theme) { 1 -> false; 2 -> true; else -> isSystemInDarkTheme() }
-    val scheme = if (android.os.Build.VERSION.SDK_INT >= 31) {
-        if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
-    } else {
-        if (dark) darkColorScheme(primary = Brand) else lightColorScheme(primary = Brand)
-    }
-    MaterialTheme(colorScheme = scheme, content = content)
 }

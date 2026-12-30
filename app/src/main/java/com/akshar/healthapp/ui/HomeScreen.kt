@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -115,7 +116,7 @@ fun HomeScreen(app: HealthApp, nav: NavHostController) {
             actions = { IconButton(onClick = { nav.navigate("settings/app") }) { Icon(Icons.Filled.Settings, "App settings") } },
         )
     }) { pad ->
-        Column(Modifier.fillMaxSize().padding(pad).padding(horizontal = 16.dp)) {
+        Column(Modifier.fillMaxSize().padding(pad).verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 16.dp)) {
             if (update is Updater.State.Available) {
                 Card(onClick = { nav.navigate("settings/app") }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
                     modifier = Modifier.padding(bottom = 8.dp)) {
@@ -125,6 +126,8 @@ fun HomeScreen(app: HealthApp, nav: NavHostController) {
                     }
                 }
             }
+
+            TodayCard(app)
 
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val gap = 12.dp
