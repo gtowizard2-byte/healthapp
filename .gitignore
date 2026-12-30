@@ -5,3 +5,4 @@ signing/
 *.keystore
 dist/
 .idea/
+.kotlin/
