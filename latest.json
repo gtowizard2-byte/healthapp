@@ -1,6 +1,6 @@
 {
-  "versionCode": 13,
-  "versionName": "0.10",
-  "apkUrl": "https://raw.githubusercontent.com/gtowizard2-byte/healthapp/main/releases/HealthApp-0.10.apk",
-  "notes": "New cleaner look across the whole app. Today card on Home shows your calendar and planned times. Warm-up sets now come back when you start a routine or add an exercise."
+  "versionCode": 14,
+  "versionName": "0.11",
+  "apkUrl": "https://raw.githubusercontent.com/gtowizard2-byte/healthapp/main/releases/HealthApp-0.11.apk",
+  "notes": "No more scrolling: every screen is split into numbered pages. New dark look, Home tiles can move between pages, tidier Sleep and Food, weekly gym goal 4."
 }
