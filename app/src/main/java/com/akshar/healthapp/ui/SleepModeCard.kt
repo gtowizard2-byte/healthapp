@@ -53,7 +53,8 @@ fun SleepModeCard() {
         Gap(4)
         Text("Tip: leave the phone across the room, face down, in airplane mode. Tracking still works, and you won't be tempted to scroll.",
             style = MaterialTheme.typography.bodyMedium)
-        Gap()
+    }
+    StatCard {
         Text("Block apps while you sleep", style = MaterialTheme.typography.titleSmall)
         Text(when {
             !enabled -> "Starting sleep mode can also block apps like YouTube and Instagram until an hour after you wake up. One-time setup needed."
@@ -68,7 +69,8 @@ fun SleepModeCard() {
             OutlinedButton(onClick = { picking = true }, modifier = Modifier.fillMaxWidth()) { Text("Choose apps to block") }
             if (active) TextButton(onClick = { SleepBlock.clear(ctx); active = false }) { Text("Turn blocking off now") }
         }
-        Gap()
+    }
+    StatCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Start when Samsung Sleep mode opens HealthApp", style = MaterialTheme.typography.titleSmall)
@@ -108,13 +110,11 @@ fun SleepModeCard() {
         }
         AlertDialog(onDismissRequest = { picking = false }, title = { Text("Apps to block") },
             text = {
-                LazyColumn(Modifier.height(380.dp)) {
-                    items(all, key = { it.pkg }) { a ->
-                        Row(Modifier.fillMaxWidth().clickable { chosen = if (a.pkg in chosen) chosen - a.pkg else chosen + a.pkg }.padding(vertical = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(a.pkg in chosen, { chosen = if (it) chosen + a.pkg else chosen - a.pkg })
-                            Text(a.label)
-                        }
+                DialogPages(all, 7) { a ->
+                    Row(Modifier.fillMaxWidth().clickable { chosen = if (a.pkg in chosen) chosen - a.pkg else chosen + a.pkg }.padding(vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(a.pkg in chosen, { chosen = if (it) chosen + a.pkg else chosen - a.pkg })
+                        Text(a.label)
                     }
                 }
             },

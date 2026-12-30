@@ -130,8 +130,8 @@ fun GymScreen(app: HealthApp, nav: NavHostController) {
     val weekDays by gym.workoutDays(weekStartMillis()).collectAsState(initial = emptyList())
 
     Scaffold(topBar = { TopAppBar(title = { Text("Gym") }, actions = { IconButton(onClick = { nav.navigate("settings/gym") }) { Icon(Icons.Filled.Settings, "Gym settings") } }) }) { pad ->
-        Column(
-            Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+        PagedColumn(
+            Modifier.padding(pad).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             val a = active
@@ -266,17 +266,15 @@ fun ExercisePicker(app: HealthApp, onDismiss: () -> Unit, allowed: Set<String>? 
         text = {
             Column {
                 OutlinedTextField(q, { q = it }, placeholder = { Text("Search") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     muscles.forEach { m -> FilterChip(muscle == m, { muscle = if (muscle == m) null else m }, { Text(m) }) }
                 }
                 val list = all.filter { (muscle == null || it.muscle == muscle) && it.name.contains(q.trim(), ignoreCase = true) }
-                LazyColumn(Modifier.heightIn(max = 360.dp)) {
-                    items(list, key = { it.id }) { e ->
-                        ListItem(headlineContent = { Text(e.name) }, supportingContent = { Text("${e.muscle} · ${e.equipment}") },
-                            modifier = Modifier.clickable { onPick(e) })
-                    }
-                    item { TextButton(onClick = { creating = true }) { Text("Create a new exercise") } }
+                DialogPages(list, 5) { e ->
+                    ListItem(headlineContent = { Text(e.name) }, supportingContent = { Text("${e.muscle} · ${e.equipment}") },
+                        modifier = Modifier.clickable { onPick(e) })
                 }
+                TextButton(onClick = { creating = true }) { Text("Create a new exercise") }
             }
         },
         confirmButton = {},
@@ -384,7 +382,7 @@ fun ActiveWorkoutScreen(app: HealthApp, nav: NavHostController) {
             }
         },
     ) { pad ->
-        LazyColumn(Modifier.fillMaxSize().padding(pad).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        PagedList(Modifier.padding(pad).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (groups.isEmpty()) item { EmptyNote("Add your first exercise to get going.") }
             groups.forEach { (order, list) ->
                 item(key = "ex$order") {
@@ -570,7 +568,7 @@ fun RoutineEditScreen(app: HealthApp, nav: NavHostController, id: String) {
             },
         )
     }) { pad ->
-        Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        PagedColumn(Modifier.padding(pad).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedTextField(name, {
                 name = it
                 scope.launch { gym.upsertRoutine(r.copy(name = it.ifBlank { "Routine" }, updatedAt = now())) }
@@ -624,9 +622,9 @@ fun ExerciseScreen(app: HealthApp, nav: NavHostController, id: String) {
             navigationIcon = { IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
         )
     }) { pad ->
-        Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        PagedColumn(Modifier.padding(pad).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             ex?.let { Text("${it.muscle} · ${it.equipment}", style = MaterialTheme.typography.bodyMedium) }
-            if (work.isEmpty()) { EmptyNote("No sets logged for this exercise yet."); return@Column }
+            if (work.isEmpty()) { EmptyNote("No sets logged for this exercise yet."); return@PagedColumn }
             val best = work.maxBy { est1rm(it.weightKg, it.reps) }
             val heaviest = work.maxBy { it.weightKg }
             StatCard {
@@ -681,7 +679,7 @@ fun WorkoutDetailScreen(app: HealthApp, nav: NavHostController, id: String) {
         )
     }) { pad ->
         val wk = w ?: return@Scaffold
-        Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        PagedColumn(Modifier.padding(pad).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val work = sets.filter { it.type != SetType.WARMUP }
             StatCard {
                 Text(day(wk.startedAt) + ", " + clock(wk.startedAt), style = MaterialTheme.typography.titleMedium)

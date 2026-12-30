@@ -82,7 +82,10 @@ fun Progress(value: Double, target: Double, color: Color = MaterialTheme.colorSc
         progress = { if (target <= 0) 0f else (value / target).toFloat().coerceIn(0f, 1f) },
         modifier = Modifier.fillMaxWidth().height(8.dp),
         color = if (value > target * 1.05 && target > 0) MaterialTheme.colorScheme.error else color,
+        trackColor = MaterialTheme.colorScheme.surfaceVariant,
         strokeCap = StrokeCap.Round,
+        gapSize = 0.dp,
+        drawStopIndicator = {},
     )
 }
 

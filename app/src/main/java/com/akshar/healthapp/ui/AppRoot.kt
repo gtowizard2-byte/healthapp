@@ -4,7 +4,19 @@ import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.FitnessCenter
@@ -64,8 +76,8 @@ fun AppRoot(app: HealthApp, startRoute: MutableState<String?>) {
         if (Build.VERSION.SDK_INT >= 33) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         Updater.check(quiet = true)
     }
-    LaunchedEffect(startRoute.value) {
-        startRoute.value?.let { nav.goTab(it); startRoute.value = null }
+    LaunchedEffect(startRoute.value, current) {
+        if (current != null) startRoute.value?.let { nav.goTab(it); startRoute.value = null }
     }
     // Keep steps fresh: on opening the app, then every 30 seconds while it's open.
     LifecycleResumeEffect(Unit) {
@@ -75,14 +87,15 @@ fun AppRoot(app: HealthApp, startRoute: MutableState<String?>) {
 
     Scaffold(
         bottomBar = {
-            if (tabs.any { it.route == current }) NavigationBar {
-                tabs.forEach { t ->
-                    NavigationBarItem(
-                        selected = current == t.route,
-                        onClick = { nav.goTab(t.route) },
-                        icon = { Icon(t.icon, null) },
-                        label = { Text(t.label, maxLines = 1) },
-                    )
+            androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surfaceContainer, tonalElevation = 0.dp) {
+                Row(Modifier.fillMaxWidth().navigationBarsPadding().height(56.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.width(48.dp)) {
+                        if (current != "home" && current != null) IconButton(onClick = { if (!nav.popBackStack()) nav.goTab("home") }) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back")
+                        }
+                    }
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { PageNumbers() }
+                    Spacer(Modifier.width(48.dp))
                 }
             }
         }

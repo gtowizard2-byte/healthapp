@@ -58,8 +58,8 @@ fun StepsScreen(app: HealthApp, nav: NavHostController) {
             },
         )
     }) { pad ->
-        Column(
-            Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(16.dp),
+        PagedColumn(
+            Modifier.padding(pad).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             when (val s = state) {

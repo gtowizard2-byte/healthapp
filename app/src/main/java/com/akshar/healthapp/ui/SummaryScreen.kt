@@ -71,8 +71,8 @@ fun SummaryScreen(app: HealthApp, nav: NavHostController) {
             navigationIcon = { IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
         )
     }) { pad ->
-        Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        PagedColumn(Modifier.padding(pad).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 PERIODS.forEachIndexed { i, (n, _) -> FilterChip(period == i, { period = i }, { Text(n) }) }
             }
             Text("${day(from)} to today, compared with the ${PERIODS[period].first.lowercase()} before", style = MaterialTheme.typography.bodySmall)

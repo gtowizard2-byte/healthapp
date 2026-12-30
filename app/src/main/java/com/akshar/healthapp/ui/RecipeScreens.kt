@@ -66,7 +66,7 @@ fun RecipesScreen(app: HealthApp, nav: NavHostController) {
             navigationIcon = { IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
             actions = { IconButton(onClick = { nav.navigate("recipe_edit/new") }) { Icon(Icons.Filled.Add, "New recipe") } })
     }) { pad ->
-        Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        PagedColumn(Modifier.padding(pad).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedTextField(q, { q = it }, label = { Text("Search recipes") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             if (shown.isEmpty()) EmptyNote("No recipes yet. Tap + to add one.")
             shown.forEach { r ->
@@ -109,7 +109,7 @@ fun RecipeScreen(app: HealthApp, nav: NavHostController, id: String) {
             })
     }) { pad ->
         if (rec == null) return@Scaffold
-        Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        PagedColumn(Modifier.padding(pad).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val meta = listOfNotNull(if (rec.prepMinutes > 0) "${rec.prepMinutes} min" else null, "${rec.servings} serving${if (rec.servings == 1) "" else "s"}")
             Text(meta.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
             StatCard {
@@ -208,7 +208,7 @@ fun RecipeEditScreen(app: HealthApp, nav: NavHostController, id: String) {
                 }) { Text("Save") }
             })
     }) { pad ->
-        Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        PagedColumn(Modifier.padding(pad).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 NumberField("Servings", servings, { servings = it }, Modifier.weight(1f))

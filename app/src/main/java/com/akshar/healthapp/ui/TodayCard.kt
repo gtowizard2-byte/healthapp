@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
@@ -56,9 +57,9 @@ fun TodayCard(app: HealthApp) {
     val slots = (events + plan.map { Slot(runCatching { LocalTime.parse(it.time) }.getOrNull(), it.label, false) })
         .sortedWith(compareBy(nullsFirst()) { it.time })
     val nowT = LocalTime.now()
-    val upcoming = slots.filter { it.time == null || !it.time.isBefore(nowT.minusMinutes(30)) }.take(5)
+    val upcoming = slots.filter { it.time == null || !it.time.isBefore(nowT.minusMinutes(30)) }.take(4)
 
-    StatCard(Modifier.padding(bottom = 12.dp)) {
+    StatCard(Modifier.height(TodayCardHeight)) {
         Text("Today", style = MaterialTheme.typography.titleMedium)
         if (upcoming.isEmpty()) {
             Text(if (slots.isEmpty()) "Nothing planned yet. Tell Claude your lunch, gym and dinner times." else "All done for today.",

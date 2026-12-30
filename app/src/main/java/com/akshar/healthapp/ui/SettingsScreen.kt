@@ -92,7 +92,7 @@ fun SettingsScreen(app: HealthApp, nav: NavHostController, section: String) {
         },
         snackbarHost = { SnackbarHost(snack) },
     ) { pad ->
-        Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        PagedColumn(Modifier.padding(pad).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (section == "app") {
             // Updates
             StatCard {
@@ -146,7 +146,7 @@ fun SettingsScreen(app: HealthApp, nav: NavHostController, section: String) {
             StatCard {
                 Text("Gym", style = MaterialTheme.typography.titleMedium)
                 Text("Weight unit")
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     FilterChip(!p.useLb, { set { it.copy(useLb = false) } }, { Text("kg") })
                     FilterChip(p.useLb, { set { it.copy(useLb = true) } }, { Text("lb") })
                 }
@@ -181,7 +181,7 @@ fun SettingsScreen(app: HealthApp, nav: NavHostController, section: String) {
                 }
                 Gap()
                 Text("Snore sensitivity")
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     SENSITIVITY.forEachIndexed { i, s -> FilterChip(p.sensitivity == i, { set { it.copy(sensitivity = i) } }, { Text(s) }) }
                 }
                 Text("Use High if quiet snoring is missed, Low if other noises (fan, partner) get counted.", style = MaterialTheme.typography.bodySmall)
@@ -212,7 +212,7 @@ fun SettingsScreen(app: HealthApp, nav: NavHostController, section: String) {
             // Appearance
             StatCard {
                 Text("Appearance", style = MaterialTheme.typography.titleMedium)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("Match phone", "Light", "Dark").forEachIndexed { i, s -> FilterChip(p.theme == i, { set { it.copy(theme = i) } }, { Text(s) }) }
                 }
             }

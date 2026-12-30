@@ -84,8 +84,8 @@ fun SleepScreen(app: HealthApp, nav: NavHostController) {
     }
 
     Scaffold(topBar = { TopAppBar(title = { Text("Sleep") }, actions = { IconButton(onClick = { nav.navigate("settings/sleep") }) { Icon(Icons.Filled.Settings, "Sleep settings") } }) }) { pad ->
-        Column(
-            Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+        PagedColumn(
+            Modifier.padding(pad).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             StatCard {
@@ -257,7 +257,7 @@ fun NightScreen(app: HealthApp, nav: NavHostController, id: String) {
         )
     }) { pad ->
         val n = s ?: return@Scaffold
-        Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        PagedColumn(Modifier.padding(pad).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             StatCard {
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text("${n.score}", style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)

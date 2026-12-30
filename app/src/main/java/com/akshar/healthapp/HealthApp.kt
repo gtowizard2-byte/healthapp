@@ -12,7 +12,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import java.io.File
 
-class HealthApp : Application() {
+open class HealthApp : Application() {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val db by lazy { AppDatabase.get(this) }
     val prefs by lazy { PrefsStore(this) }

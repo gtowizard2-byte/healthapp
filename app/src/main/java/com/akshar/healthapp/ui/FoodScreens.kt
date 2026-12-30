@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -102,8 +103,8 @@ fun FoodScreen(app: HealthApp, nav: NavHostController) {
             },
         )
     }) { pad ->
-        Column(
-            Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+        PagedColumn(
+            Modifier.padding(pad).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -160,8 +161,10 @@ fun FoodScreen(app: HealthApp, nav: NavHostController) {
                             }
                         }
                     }
-                    items.forEach { e ->
-                        Row(Modifier.fillMaxWidth().clickable { editing = e }.padding(vertical = 6.dp)) {
+                }
+                items.forEach { e ->
+                    Card(Modifier.fillMaxWidth().clickable { editing = e }) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
                             Column(Modifier.weight(1f)) {
                                 Text(e.name, style = MaterialTheme.typography.bodyLarge)
                                 Text("${fmt(e.grams)} g · P ${fmt(e.protein)} C ${fmt(e.carbs)} F ${fmt(e.fat)}", style = MaterialTheme.typography.bodySmall)
@@ -315,7 +318,7 @@ fun FoodAddScreen(app: HealthApp, nav: NavHostController, date: String, initialM
                 placeholder = { Text("Search foods, e.g. porridge") }, singleLine = true,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             )
-            LazyColumn(Modifier.fillMaxSize()) {
+            PagedList(Modifier) {
                 if (query.isBlank()) {
                     item {
                         Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -487,7 +490,7 @@ fun SavedMealsScreen(app: HealthApp, nav: NavHostController) {
             navigationIcon = { IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
         )
     }) { pad ->
-        LazyColumn(Modifier.fillMaxSize().padding(pad).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        PagedList(Modifier.padding(pad).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (meals.isEmpty()) item {
                 EmptyNote("No saved meals yet. On the Food page, tap ⋮ next to a meal and choose \"Save as a meal\".")
             }
