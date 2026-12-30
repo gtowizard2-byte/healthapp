@@ -59,7 +59,7 @@ fun TodayCard(app: HealthApp) {
     val nowT = LocalTime.now()
     val upcoming = slots.filter { it.time == null || !it.time.isBefore(nowT.minusMinutes(30)) }.take(4)
 
-    StatCard(Modifier.height(TodayCardHeight)) {
+    StatCard(Modifier.height(TodayCardHeight * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f))) {
         Text("Today", style = MaterialTheme.typography.titleMedium)
         if (upcoming.isEmpty()) {
             Text(if (slots.isEmpty()) "Nothing planned yet. Tell Claude your lunch, gym and dinner times." else "All done for today.",

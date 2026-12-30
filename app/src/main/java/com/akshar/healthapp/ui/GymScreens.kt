@@ -510,7 +510,7 @@ private fun SetRow(
 ) {
     var weight by remember(s.id) { mutableStateOf(if (s.weightKg > 0) showWeight(s.weightKg, lb) else "") }
     var reps by remember(s.id) { mutableStateOf(if (s.reps > 0) s.reps.toString() else "") }
-    val bg = if (s.done) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f) else androidx.compose.ui.graphics.Color.Transparent
+    val bg = androidx.compose.ui.graphics.Color.Transparent
     Row(Modifier.fillMaxWidth().background(bg, RoundedCornerShape(8.dp)).padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.width(36.dp).clickable(onClick = onCycleType).padding(vertical = 12.dp), fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
@@ -521,7 +521,17 @@ private fun SetRow(
         }
         CompactField(weight, { weight = it; onChange(s.copy(weightKg = toKg(it.toDoubleOrNull() ?: 0.0, lb))) }, Modifier.width(76.dp), decimal = true)
         CompactField(reps, { reps = it; onChange(s.copy(reps = it.toIntOrNull() ?: 0)) }, Modifier.width(64.dp))
-        FilledIconToggleButton(checked = s.done, onCheckedChange = onDone, modifier = Modifier.width(48.dp)) { Icon(Icons.Filled.Check, "Done") }
+        Box(Modifier.width(48.dp), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.size(32.dp)
+                    .background(if (s.done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant, androidx.compose.foundation.shape.CircleShape)
+                    .clickable { onDone(!s.done) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Filled.Check, "Done", Modifier.size(18.dp),
+                    tint = if (s.done) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
+            }
+        }
     }
 }
 

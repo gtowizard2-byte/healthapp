@@ -213,7 +213,7 @@ fun SettingsScreen(app: HealthApp, nav: NavHostController, section: String) {
             StatCard {
                 Text("Appearance", style = MaterialTheme.typography.titleMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("Match phone", "Light", "Dark").forEachIndexed { i, s -> FilterChip(p.theme == i, { set { it.copy(theme = i) } }, { Text(s) }) }
+                    listOf("Dark", "Light").forEachIndexed { i, s -> FilterChip((p.theme == 1) == (i == 1), { set { it.copy(theme = i) } }, { Text(s) }) }
                 }
             }
 

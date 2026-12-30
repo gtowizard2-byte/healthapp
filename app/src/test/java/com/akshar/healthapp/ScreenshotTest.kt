@@ -31,24 +31,29 @@ abstract class ShotBase(private val tag: String) {
         val row = ex.firstOrNull { it.name.contains("Row", true) } ?: ex[1]
         val squat = ex.firstOrNull { it.name.contains("Squat", true) } ?: ex[2]
         val day = LocalDate.now().toString()
-        listOf("Porridge oats" to 380.0, "Protein coffee" to 120.0).forEach { (n, k) -> db.food().upsertEntry(FoodEntry(date = day, meal = 0, foodId = null, name = n, grams = 100.0, kcal = k, protein = 20.0, carbs = 40.0, fat = 8.0)) }
-        listOf("Chicken wrap" to 540.0, "Yogurt" to 150.0, "Strawberries" to 40.0).forEach { (n, k) -> db.food().upsertEntry(FoodEntry(date = day, meal = 1, foodId = null, name = n, grams = 100.0, kcal = k, protein = 20.0, carbs = 40.0, fat = 8.0)) }
-        val r = Routine(name = "Push day"); db.gym().upsertRoutine(r)
-        listOf(bench, row, squat).forEachIndexed { i, e -> db.gym().upsertRoutineExercise(RoutineExercise(routineId = r.id, exerciseId = e.id, position = i, sets = 3)) }
-        // A finished workout with warm-ups, then start the routine again: the warm-ups should come back.
-        val past = Workout(name = "Push day", routineId = r.id, startedAt = System.currentTimeMillis() - 3 * 86_400_000L, endedAt = System.currentTimeMillis() - 3 * 86_400_000L + 3_600_000L)
+        val food = listOf(
+            0 to ("Oat So Simple, golden syrup" to 190.0), 0 to ("Semi-skimmed milk" to 95.0), 0 to ("Protein coffee" to 130.0),
+            1 to ("Fage yoghurt 150 g" to 195.0), 1 to ("Strawberries" to 35.0), 1 to ("Grapes" to 70.0), 1 to ("Chickpea salad" to 310.0),
+        )
+        food.forEachIndexed { i, (meal, nk) -> db.food().upsertEntry(FoodEntry(id = "seed-food-$i", date = day, meal = meal, foodId = null, name = nk.first, grams = 100.0, kcal = nk.second, protein = nk.second / 12, carbs = nk.second / 6, fat = nk.second / 25)) }
+        val r = Routine(id = "seed-routine", name = "Upper body"); db.gym().upsertRoutine(r)
+        listOf(bench, row, squat).forEachIndexed { i, e -> db.gym().upsertRoutineExercise(RoutineExercise(id = "seed-re-$i", routineId = r.id, exerciseId = e.id, position = i, sets = 3)) }
+        // A finished workout yesterday with warm-ups, then start the routine again: the warm-ups should come back.
+        val past = Workout(id = "seed-past", name = "Upper body", routineId = r.id, startedAt = System.currentTimeMillis() - 86_400_000L, endedAt = System.currentTimeMillis() - 86_400_000L + 2_400_000L)
         db.gym().upsertWorkout(past)
         listOf(bench, row, squat).forEachIndexed { o, e ->
             var i = 0
-            listOf(40.0 to 10, 60.0 to 5).forEach { (w, rp) -> db.gym().upsertSet(WorkoutSet(workoutId = past.id, exerciseId = e.id, exerciseOrder = o, setIndex = i++, weightKg = w, reps = rp, type = SetType.WARMUP, done = true)) }
-            listOf(75.0 to 8, 75.0 to 8, 75.0 to 7).forEach { (w, rp) -> db.gym().upsertSet(WorkoutSet(workoutId = past.id, exerciseId = e.id, exerciseOrder = o, setIndex = i++, weightKg = w, reps = rp, done = true)) }
+            listOf(40.0 to 10).forEach { (w, rp) -> db.gym().upsertSet(WorkoutSet(id = "seed-set-$o-w$i", workoutId = past.id, exerciseId = e.id, exerciseOrder = o, setIndex = i++, weightKg = w, reps = rp, type = SetType.WARMUP, done = true)) }
+            listOf(75.0 to 8, 75.0 to 8).forEach { (w, rp) -> db.gym().upsertSet(WorkoutSet(id = "seed-set-$o-$i", workoutId = past.id, exerciseId = e.id, exerciseOrder = o, setIndex = i++, weightKg = w, reps = rp, done = true)) }
         }
-        startWorkout(HealthApp.app, r)
-        (1..5).forEach { n ->
-            val t = System.currentTimeMillis() - n * 86_400_000L
-            db.sleep().upsertSession(SleepSession(startedAt = t - 8 * 3_600_000L, recordingFrom = t - 8 * 3_600_000L, endedAt = t, score = 10 + n * 7, timeline = "0".repeat(400) + "1".repeat(50), moves = "0".repeat(450), restless = 20 + n))
+        if (db.gym().activeWorkout().first() == null) startWorkout(HealthApp.app, r)
+        val cal = listOf(20, 24, 31, 28, 40, 35, 22, 18, 30, 26)
+        cal.forEachIndexed { n, sc ->
+            val t = System.currentTimeMillis() - (n + 1) * 86_400_000L
+            db.sleep().upsertSession(SleepSession(id = "seed-sleep-$n", startedAt = t - 8 * 3_600_000L, recordingFrom = t - 8 * 3_600_000L, endedAt = t, score = sc, timeline = "0".repeat(400) + "1".repeat(50), moves = "0".repeat(450), restless = 20 + n))
         }
-        db.lists().upsertWeight(WeightEntry(date = day, kg = 71.0))
+        db.lists().upsertWeight(WeightEntry(id = "seed-w", date = day, kg = 71.0))
+        HealthApp.app.restTimer.start(90)
     }
 
     private fun shot(route: String?, name: String, page: Int = 0) {

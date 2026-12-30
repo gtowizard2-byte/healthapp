@@ -105,7 +105,7 @@ fun FoodScreen(app: HealthApp, nav: NavHostController) {
     }) { pad ->
         PagedColumn(
             Modifier.padding(pad).padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 IconButton(onClick = { date = date.minusDays(1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Previous day") }
@@ -138,7 +138,7 @@ fun FoodScreen(app: HealthApp, nav: NavHostController) {
 
             MEALS.forEachIndexed { mi, mealName ->
                 val items = entries.filter { it.meal == mi }
-                StatCard {
+                StatCard(Modifier.padding(top = 6.dp), tight = true) {
                     var menu by remember { mutableStateOf(false) }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
@@ -163,14 +163,13 @@ fun FoodScreen(app: HealthApp, nav: NavHostController) {
                     }
                 }
                 items.forEach { e ->
-                    Card(Modifier.fillMaxWidth().clickable { editing = e }) {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
-                            Column(Modifier.weight(1f)) {
-                                Text(e.name, style = MaterialTheme.typography.bodyLarge)
-                                Text("${fmt(e.grams)} g · P ${fmt(e.protein)} C ${fmt(e.carbs)} F ${fmt(e.fat)}", style = MaterialTheme.typography.bodySmall)
-                            }
-                            Text("${fmt(e.kcal)}", style = MaterialTheme.typography.bodyLarge)
+                    Row(Modifier.fillMaxWidth().clickable { editing = e }.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(e.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+                            Text("${fmt(e.grams)} g · P ${fmt(e.protein)} C ${fmt(e.carbs)} F ${fmt(e.fat)}", style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                         }
+                        Text("${fmt(e.kcal)}", style = MaterialTheme.typography.bodyLarge)
                     }
                 }
             }
@@ -443,29 +442,34 @@ private fun CustomFoodDialog(initialName: String, barcode: String?, onDismiss: (
     var p by remember { mutableStateOf("") }
     var c by remember { mutableStateOf("") }
     var fat by remember { mutableStateOf("") }
+    var step by remember { mutableStateOf(0) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add a food") },
+        title = { Text(if (step == 0) "Add a food (1 of 2)" else "Add a food (2 of 2)") },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true)
-                Gap()
-                Text("Copy the numbers from the label.", style = MaterialTheme.typography.bodySmall)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(perServing, { perServing = true }, { Text("Per serving") })
-                    FilterChip(!perServing, { perServing = false }, { Text("Per 100 g") })
-                }
-                if (perServing) NumberField("Serving size (g)", serving, { serving = it }, decimal = true)
-                NumberField("Calories (kcal)", kcal, { kcal = it }, decimal = true)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    NumberField("Protein g", p, { p = it }, Modifier.weight(1f), decimal = true)
-                    NumberField("Carbs g", c, { c = it }, Modifier.weight(1f), decimal = true)
-                    NumberField("Fat g", fat, { fat = it }, Modifier.weight(1f), decimal = true)
+            Column {
+                if (step == 0) {
+                    OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true)
+                    Gap()
+                    Text("Copy the numbers from the label.", style = MaterialTheme.typography.bodySmall)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FilterChip(perServing, { perServing = true }, { Text("Per serving") })
+                        FilterChip(!perServing, { perServing = false }, { Text("Per 100 g") })
+                    }
+                    if (perServing) NumberField("Serving size (g)", serving, { serving = it }, decimal = true)
+                } else {
+                    NumberField("Calories (kcal)", kcal, { kcal = it }, decimal = true)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        NumberField("Protein g", p, { p = it }, Modifier.weight(1f), decimal = true)
+                        NumberField("Carbs g", c, { c = it }, Modifier.weight(1f), decimal = true)
+                        NumberField("Fat g", fat, { fat = it }, Modifier.weight(1f), decimal = true)
+                    }
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = {
+            if (step == 0) TextButton(onClick = { step = 1 }) { Text("Next") }
+            else TextButton(onClick = {
                 val k = kcal.toDoubleOrNull() ?: return@TextButton
                 val s = if (perServing) serving.toDoubleOrNull()?.takeIf { it > 0 } ?: return@TextButton else 100.0
                 val m = 100.0 / s
@@ -475,7 +479,7 @@ private fun CustomFoodDialog(initialName: String, barcode: String?, onDismiss: (
                     servingLabel = if (perServing) "1 serving (${fmt1(s)} g)" else "100 g"))
             }) { Text("Save") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = { if (step == 0) onDismiss() else step = 0 }) { Text(if (step == 0) "Cancel" else "Back") } },
     )
 }
 

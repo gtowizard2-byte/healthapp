@@ -32,7 +32,7 @@ data class Prefs(
     val medGoal: Int = 10, // minutes a day
     val medStartBell: Boolean = true,
     val homeOrder: String = "steps,food,gym,sleep,meditate,summary",
-    val gymDaysTarget: Int = 2,
+    val gymDaysTarget: Int = 4,
     val extraDaysTarget: Int = 2,
     val lastSteps: Int = 0, // cached for the home-screen widget
     val lastStepsDate: String = "",

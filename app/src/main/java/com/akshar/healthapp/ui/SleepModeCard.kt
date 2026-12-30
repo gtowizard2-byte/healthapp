@@ -48,38 +48,39 @@ fun SleepModeCard() {
         onPauseOrDispose {}
     }
 
+    var showSamsung by remember { mutableStateOf(false) }
     StatCard {
-        Text("Sleep mode", style = MaterialTheme.typography.titleMedium)
-        Gap(4)
-        Text("Tip: leave the phone across the room, face down, in airplane mode. Tracking still works, and you won't be tempted to scroll.",
-            style = MaterialTheme.typography.bodyMedium)
-    }
-    StatCard {
-        Text("Block apps while you sleep", style = MaterialTheme.typography.titleSmall)
-        Text(when {
-            !enabled -> "Starting sleep mode can also block apps like YouTube and Instagram until an hour after you wake up. One-time setup needed."
-            apps.isEmpty() -> "Allowed. Now pick which apps to block."
-            active -> "Blocking is on for ${apps.size} app${if (apps.size == 1) "" else "s"}."
-            else -> "Ready: ${apps.size} app${if (apps.size == 1) "" else "s"} will be blocked when you start sleep mode."
-        }, style = MaterialTheme.typography.bodySmall)
-        Gap(6)
-        if (!enabled) {
-            Button(onClick = { showSteps = true }, modifier = Modifier.fillMaxWidth()) { Text("Set up app blocking") }
-        } else {
-            OutlinedButton(onClick = { picking = true }, modifier = Modifier.fillMaxWidth()) { Text("Choose apps to block") }
-            if (active) TextButton(onClick = { SleepBlock.clear(ctx); active = false }) { Text("Turn blocking off now") }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Block apps while you sleep", style = MaterialTheme.typography.titleSmall)
+                Text(when {
+                    !enabled -> "YouTube, Instagram and more, until an hour after you wake. One-time setup."
+                    apps.isEmpty() -> "Allowed. Now pick which apps to block."
+                    active -> "Blocking is on for ${apps.size} app${if (apps.size == 1) "" else "s"}."
+                    else -> "${apps.size} app${if (apps.size == 1) "" else "s"} will be blocked when you start."
+                }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            HGap(8)
+            if (!enabled) Button(onClick = { showSteps = true }) { Text("Set up") }
+            else OutlinedButton(onClick = { picking = true }) { Text("Choose") }
         }
+        if (active) TextButton(onClick = { SleepBlock.clear(ctx); active = false }) { Text("Turn blocking off now") }
     }
     StatCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Start when Samsung Sleep mode opens HealthApp", style = MaterialTheme.typography.titleSmall)
-                Text("Samsung won't let apps see Sleep mode directly. Instead: Settings > Modes and Routines > Routines > add one: If Sleep mode is on, Then Open app > HealthApp. With this on, opening HealthApp between 8 pm and 5 am starts tracking.",
-                    style = MaterialTheme.typography.bodySmall)
+                Text("Start with Samsung Sleep mode", style = MaterialTheme.typography.titleSmall)
+                TextButton(onClick = { showSamsung = true }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) { Text("How to set it up") }
             }
             Switch(auto, { auto = it; ctx.autoStartOnOpen = it })
         }
     }
+    if (showSamsung) AlertDialog(onDismissRequest = { showSamsung = false }, title = { Text("Start with Samsung Sleep mode") },
+        text = {
+            Text("Samsung won't let apps see Sleep mode directly. Instead: Settings > Modes and Routines > Routines > add one: If Sleep mode is on, Then Open app > HealthApp.\n\n" +
+                "With the switch on, opening HealthApp between 8 pm and 5 am starts tracking.")
+        },
+        confirmButton = { TextButton(onClick = { showSamsung = false }) { Text("Got it") } })
 
     if (showSteps) AlertDialog(onDismissRequest = { showSteps = false }, title = { Text("Allow app blocking") },
         text = {

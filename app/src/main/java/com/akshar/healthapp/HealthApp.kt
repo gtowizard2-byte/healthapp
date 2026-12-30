@@ -31,6 +31,12 @@ open class HealthApp : Application() {
         scope.launch {
             if (db.food().count() == 0) db.food().upsertFoods(Seed.foods)
             if (db.gym().exerciseCount() == 0) db.gym().upsertExercises(Seed.exercises)
+            // Akshar's goal is 4 gym sessions a week (was 2): bump the old default once.
+            val once = getSharedPreferences("migrations", MODE_PRIVATE)
+            if (!once.getBoolean("gym_target_4", false)) {
+                if (prefs.current().gymDaysTarget == 2) prefs.update { it.copy(gymDaysTarget = 4) }
+                once.edit().putBoolean("gym_target_4", true).apply()
+            }
             cleanOldClips()
             // Keep the home-screen widget in step with food logged and steps read in the app.
             launch {

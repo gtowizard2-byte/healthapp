@@ -70,10 +70,11 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun StatCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
+fun StatCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, tight: Boolean = false, content: @Composable () -> Unit) {
     val m = modifier.fillMaxWidth()
-    if (onClick != null) Card(onClick = onClick, modifier = m) { Column(Modifier.padding(16.dp)) { content() } }
-    else Card(m) { Column(Modifier.padding(16.dp)) { content() } }
+    val pad = if (tight) androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 10.dp) else androidx.compose.foundation.layout.PaddingValues(16.dp)
+    if (onClick != null) Card(onClick = onClick, modifier = m) { Column(Modifier.padding(pad)) { content() } }
+    else Card(m) { Column(Modifier.padding(pad)) { content() } }
 }
 
 @Composable

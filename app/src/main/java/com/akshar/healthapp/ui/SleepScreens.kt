@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -91,12 +93,14 @@ fun SleepScreen(app: HealthApp, nav: NavHostController) {
             StatCard {
                 when (rec.phase) {
                     SleepRecorder.Phase.IDLE -> {
+                        Icon(Icons.Filled.Bedtime, null, tint = Accent.sleep, modifier = Modifier.size(44.dp))
+                        Gap(6)
                         Text("Ready for bed?", style = MaterialTheme.typography.titleLarge)
                         Gap(4)
-                        Text("Put your phone on charge near your pillow, screen down. Recording starts " +
+                        Text("Leave your phone across the room, screen down. Recording starts " +
                             (if (prefs.sleepDelayMin == 0) "straight away" else "${prefs.sleepDelayMin} minutes after you tap start") +
-                            ", so you can fall asleep first. Sensitivity: ${SENSITIVITY[prefs.sensitivity]}.",
-                            style = MaterialTheme.typography.bodyMedium)
+                            ", so you can fall asleep first.",
+                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Gap()
                         Button(onClick = {
                             if (ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) SleepRecorder.start(ctx)
@@ -145,7 +149,7 @@ fun SleepScreen(app: HealthApp, nav: NavHostController) {
             SectionTitle("Nights")
             if (sessions.isEmpty()) EmptyNote("Your nights will show here after you track your first sleep.")
             sessions.take(60).forEach { s ->
-                StatCard(onClick = { nav.navigate("night/${s.id}") }) {
+                StatCard(Modifier, onClick = { nav.navigate("night/${s.id}") }, tight = true) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(day(s.startedAt), style = MaterialTheme.typography.titleMedium)
@@ -155,8 +159,8 @@ fun SleepScreen(app: HealthApp, nav: NavHostController) {
                         }
                         Text("${s.score}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     }
-                    Gap(6)
-                    Timeline(s.timeline, Modifier.fillMaxWidth().height(24.dp))
+                    Gap(4)
+                    Timeline(s.timeline, Modifier.fillMaxWidth().height(14.dp))
                 }
             }
             Gap()

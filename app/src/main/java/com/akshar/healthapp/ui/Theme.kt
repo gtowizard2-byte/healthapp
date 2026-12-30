@@ -1,6 +1,5 @@
 package com.akshar.healthapp.ui
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -53,13 +52,19 @@ private val base = Typography()
 private val AppType = base.copy(
     displayMedium = base.displayMedium.copy(fontWeight = FontWeight.Bold),
     headlineSmall = base.headlineSmall.copy(fontWeight = FontWeight.Bold),
-    titleLarge = base.titleLarge.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.2).sp),
+    titleLarge = base.titleLarge.copy(fontWeight = FontWeight.Bold, fontSize = 28.sp, lineHeight = 34.sp, letterSpacing = (-0.3).sp),
     titleMedium = base.titleMedium.copy(fontWeight = FontWeight.SemiBold),
     labelMedium = base.labelMedium.copy(letterSpacing = 0.4.sp),
 )
 
+/** Accent per section, so tiles and headings are easy to tell apart. */
+object Accent {
+    val steps = Color(0xFF4FD6B6); val food = Color(0xFFF2B84B); val gym = Color(0xFF7BD88F)
+    val sleep = Color(0xFF9FA8FF); val meditate = Color(0xFFE58FD0); val summary = Color(0xFF6CC4F2)
+}
+
 @Composable
 fun HealthTheme(theme: Int, content: @Composable () -> Unit) {
-    val dark = when (theme) { 1 -> false; 2 -> true; else -> isSystemInDarkTheme() }
+    val dark = theme != 1 // dark is the default look; 1 = light
     MaterialTheme(colorScheme = if (dark) Dark else Light, shapes = AppShapes, typography = AppType, content = content)
 }
