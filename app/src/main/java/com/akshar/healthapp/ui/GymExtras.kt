@@ -53,8 +53,9 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 
-val EXTRA_TYPES = listOf("swim" to "Swim", "sauna" to "Sauna", "steam" to "Steam room")
-fun extraName(t: String) = EXTRA_TYPES.firstOrNull { it.first == t }?.second ?: t
+val EXTRA_TYPES = listOf("swim" to "Swim", "sauna" to "Sauna")
+/** Steam room and sauna are one category now; old "steam" entries show as Sauna. */
+fun extraName(t: String) = EXTRA_TYPES.firstOrNull { it.first == (if (t == "steam") "sauna" else t) }?.second ?: t
 
 val UPPER = setOf("Chest", "Back", "Shoulders", "Biceps", "Triceps")
 val LOWER = setOf("Legs", "Glutes")
@@ -62,7 +63,7 @@ val ABS = setOf("Core")
 
 fun weekStartMillis(): Long = LocalDate.now().with(DayOfWeek.MONDAY).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
-/** "This week" targets: gym days and swim/sauna/steam days (Monday to Sunday). */
+/** "This week" targets: gym days and swim/sauna days (Monday to Sunday). */
 @Composable
 fun WeekTargetsCard(gymDayMillis: List<Long>, extras: List<GymExtra>, prefs: Prefs) {
     val start = weekStartMillis()
@@ -91,7 +92,7 @@ fun ExtrasSection(app: HealthApp, extras: List<GymExtra>) {
     val scope = rememberCoroutineScope()
     var logging by remember { mutableStateOf<String?>(null) }
     var deleting by remember { mutableStateOf<GymExtra?>(null) }
-    SectionTitle("Swim, sauna & steam")
+    SectionTitle("Swim & sauna")
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         EXTRA_TYPES.forEach { (t, n) -> OutlinedButton(onClick = { logging = t }, modifier = Modifier.weight(1f)) { Text(n, maxLines = 1) } }
     }

@@ -116,7 +116,7 @@ fun SummaryScreen(app: HealthApp, nav: NavHostController) {
                     Line("Volume", "${showWeight(now.sumOf { it.volume ?: 0.0 }, prefs.useLb).substringBefore('.')} ${unit(prefs.useLb)}"),
                     Line("Personal records", "${now.sumOf { it.prs }}"),
                     Line("Swims", "${exNow.count { it.type == "swim" }}" + exNow.filter { it.type == "swim" }.sumOf { it.meters }.let { if (it > 0) " · ${fmt(it.toLong())} m" else "" }),
-                    Line("Sauna / steam", "${exNow.count { it.type == "sauna" }} / ${exNow.count { it.type == "steam" }}"),
+                    Line("Sauna", exNow.filter { it.type == "sauna" || it.type == "steam" }.let { l -> "${l.size}" + (if (l.isNotEmpty()) " · ${l.sumOf { it.minutes }} min" else "") }),
                 ))
             }
 

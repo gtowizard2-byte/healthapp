@@ -1,6 +1,6 @@
 {
-  "versionCode": 15,
-  "versionName": "0.12",
-  "apkUrl": "https://raw.githubusercontent.com/gtowizard2-byte/healthapp/main/releases/HealthApp-0.12.apk",
-  "notes": "Fixes missing Home blocks (page numbers vanished). All Home blocks are now the same size; Today opens your day's schedule."
+  "versionCode": 16,
+  "versionName": "0.13",
+  "apkUrl": "https://raw.githubusercontent.com/gtowizard2-byte/healthapp/main/releases/HealthApp-0.13.apk",
+  "notes": "Steam room and sauna are now one category: Sauna. Existing steam entries show as Sauna."
 }
