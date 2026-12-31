@@ -339,6 +339,7 @@ fun ActiveWorkoutScreen(app: HealthApp, nav: NavHostController) {
     var finishing by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
+    var reopened by remember(w.id) { mutableStateOf(setOf<Int>()) }
 
     val groups = sets.groupBy { it.exerciseOrder }.toSortedMap()
     LaunchedEffect(groups.keys.toList()) {
@@ -384,8 +385,32 @@ fun ActiveWorkoutScreen(app: HealthApp, nav: NavHostController) {
     ) { pad ->
         PagedList(Modifier.padding(pad).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (groups.isEmpty()) item { EmptyNote("Add your first exercise to get going.") }
+            // Page 1: every exercise in one list. Tap one to go straight to it.
+            if (groups.isNotEmpty()) item { Text("Tap an exercise to go to it", style = MaterialTheme.typography.titleMedium) }
             groups.forEach { (order, list) ->
-                item(key = "ex$order") {
+                item {
+                    val ex = exercises.find { it.id == list.first().exerciseId }
+                    val doneN = list.count { it.done }
+                    val allDone = doneN == list.size
+                    StatCard(onClick = { if (allDone) reopened = reopened + order; PageNav.jumpTo("ex$order") }, tight = true) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(ex?.name ?: "Exercise", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                            Text(if (allDone) "Done ✓" else "$doneN/${list.size} sets",
+                                color = if (allDone) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
+                }
+            }
+            item {
+                OutlinedButton(onClick = { picking = true }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Filled.Add, null); Text("Add exercise") }
+                Text("Tap a set number to mark it as a warm-up (W), drop set (D) or to failure (F).",
+                    style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 8.dp))
+            }
+            pageBreak()
+            // Then one page per exercise still to do. A finished exercise drops out (tap it on page 1 to re-open it).
+            groups.filter { (order, list) -> list.any { !it.done } || order in reopened }.forEach { (order, list) ->
+                pageItem("ex$order") {
                     val ex = exercises.find { it.id == list.first().exerciseId }
                     val prev = previous[list.first().exerciseId].orEmpty()
                     StatCard {
@@ -446,11 +471,6 @@ fun ActiveWorkoutScreen(app: HealthApp, nav: NavHostController) {
                         }
                     }
                 }
-            }
-            item {
-                OutlinedButton(onClick = { picking = true }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Filled.Add, null); Text("Add exercise") }
-                Text("Tap a set number to mark it as a warm-up (W), drop set (D) or to failure (F).",
-                    style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 8.dp))
             }
         }
     }
