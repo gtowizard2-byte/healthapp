@@ -203,7 +203,7 @@ fun GymScreen(app: HealthApp, nav: NavHostController) {
                     }
                 }
                 Gap()
-                Text("${days.size} workouts and ${extras.count { toLocalDate(it.at) >= start28 }} swim/sauna visits in 4 weeks. Green = gym, other colour = swim/sauna/steam only.", style = MaterialTheme.typography.bodySmall)
+                Text("${days.size} workouts and ${extras.count { toLocalDate(it.at) >= start28 }} swim/sauna visits in 4 weeks. Green = gym, other colour = swim/sauna only.", style = MaterialTheme.typography.bodySmall)
             }
 
             SectionTitle("Sets per muscle, last 7 days")
