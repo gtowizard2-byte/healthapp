@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -25,8 +26,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+
+private const val PAGE_BREAK = "__page_break__"
 
 /** The page the visible screen is on. The bottom bar shows 1, 2, 3... for it. Only one screen is current at a time. */
 object PageNav {
@@ -34,7 +38,12 @@ object PageNav {
     var page by mutableIntStateOf(0)
     private var owner: Any? = null
     /** The screen being shown claims the page bar. A screen that is leaving must not clear what the new one just set. */
-    fun claim(who: Any) { owner = who; page = 0; count = 0 }
+    fun claim(who: Any) { owner = who; page = 0; count = 0; pending = null; targets.clear() }
+    /** Page each tagged item (see PagedListScope.pageItem) is on, filled in while laying out. */
+    val targets = HashMap<Any, Int>()
+    var pending by mutableStateOf<Any?>(null)
+    /** Turn to the page holding the tagged item (as soon as it exists). */
+    fun jumpTo(id: Any) { pending = id }
     /** Only the screen that owns the bar may set the page count (a screen that is fading out must not). */
     fun publish(who: Any, n: Int) {
         if (owner !== who) return
@@ -75,13 +84,17 @@ fun PagedColumn(
     ) { constraints ->
         val gap = verticalArrangement.spacing.roundToPx()
         val childC = Constraints(minWidth = 0, maxWidth = constraints.maxWidth, minHeight = 0, maxHeight = constraints.maxHeight)
-        val placeables = subcompose("content", content).map { it.measure(childC) }
+        val measurables = subcompose("content", content)
+        val placeables = measurables.map { it.measure(childC) }
         val pages = mutableListOf<MutableList<Int>>()
         var used = 0
+        var breakNext = false
         placeables.forEachIndexed { i, p ->
             val h = p.height
+            if (measurables[i].layoutId == PAGE_BREAK) { breakNext = true; return@forEachIndexed }
             val cur = pages.lastOrNull()
-            if (cur == null || (used + gap + h > constraints.maxHeight && cur.isNotEmpty())) {
+            if (breakNext) { breakNext = false; pages += mutableListOf(i); used = h }
+            else if (cur == null || (used + gap + h > constraints.maxHeight && cur.isNotEmpty())) {
                 // A short item (a heading) is never left alone at the bottom of a page: it moves along with what follows.
                 val last = cur?.lastOrNull()
                 if (cur != null && cur.size > 1 && last != null && placeables[last].height <= 48.dp.roundToPx()) {
@@ -94,6 +107,9 @@ fun PagedColumn(
         val count = pages.size.coerceAtLeast(1)
         lastCount[0] = count
         PageNav.publish(me, count)
+        PageNav.targets.clear()
+        pages.forEachIndexed { pi, l -> l.forEach { i -> measurables[i].layoutId?.let { id -> PageNav.targets[id] = pi } } }
+        PageNav.pending?.let { id -> PageNav.targets[id]?.let { PageNav.page = it; PageNav.pending = null } }
         val page = PageNav.page.coerceIn(0, count - 1)
         layout(constraints.maxWidth, constraints.maxHeight) {
             var y = 0
@@ -138,6 +154,10 @@ fun PageNumbers() {
 class PagedListScope {
     internal val entries = mutableListOf<@Composable () -> Unit>()
     fun item(key: Any? = null, content: @Composable () -> Unit) { entries += content }
+    /** An item that can be jumped to with PageNav.jumpTo(id). */
+    fun pageItem(id: Any, content: @Composable () -> Unit) { entries += { Box(Modifier.layoutId(id)) { content() } } }
+    /** Whatever comes next starts a new page. */
+    fun pageBreak() { entries += { Box(Modifier.layoutId(PAGE_BREAK).height(0.dp)) } }
     fun <T> items(list: List<T>, key: ((T) -> Any)? = null, itemContent: @Composable (T) -> Unit) {
         entries += { list.forEach { x -> androidx.compose.runtime.key(key?.invoke(x) ?: x) { itemContent(x) } } }
     }
