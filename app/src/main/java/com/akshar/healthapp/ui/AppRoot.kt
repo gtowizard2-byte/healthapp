@@ -102,6 +102,7 @@ fun AppRoot(app: HealthApp, startRoute: MutableState<String?>) {
     ) { pad ->
         NavHost(nav, startDestination = "home", modifier = Modifier.padding(bottom = pad.calculateBottomPadding())) {
             composable("home") { HomeScreen(app, nav) }
+            composable("schedule") { ScheduleScreen(app, nav) }
             composable("steps") { StepsScreen(app, nav) }
             composable("settings/{section}") { SettingsScreen(app, nav, it.arguments?.getString("section") ?: "app") }
             composable("meditate") { MeditationScreen(app, nav) }

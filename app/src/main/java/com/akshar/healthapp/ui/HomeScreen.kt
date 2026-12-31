@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Insights
+import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.SelfImprovement
 import androidx.compose.material.icons.filled.Settings
@@ -86,7 +87,7 @@ import kotlin.math.roundToInt
 val TodayCardHeight = 150.dp
 private val LocalTileLong = androidx.compose.runtime.staticCompositionLocalOf<() -> Unit> { {} }
 private fun tileName(id: String) = id.replaceFirstChar { it.uppercase() }
-private val ALL_TILES = listOf("steps", "food", "gym", "sleep", "meditate", "summary")
+private val ALL_TILES = listOf("today", "steps", "food", "gym", "sleep", "meditate", "summary")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -107,12 +108,14 @@ fun HomeScreen(app: HealthApp, nav: NavHostController) {
     val update by Updater.state.collectAsState()
     val meditations by app.db.meditation().all().collectAsState(initial = emptyList())
     val extras by app.db.extras().all().collectAsState(initial = emptyList())
+    val todaySlots = todaySlots(app)
 
     // Tile order, saved in settings. Unknown or missing tiles are fixed up so new ones always appear.
     val order = remember { mutableStateListOf<String>() }
     LaunchedEffect(prefs.homeOrder) {
         val saved = prefs.homeOrder.split(",").filter { it in ALL_TILES }.distinct()
-        order.clear(); order.addAll(saved + ALL_TILES.filter { it !in saved })
+        val missing = ALL_TILES.filter { it !in saved }
+        order.clear(); order.addAll(missing.filter { it == "today" } + saved + missing.filter { it != "today" })
     }
     var moving by remember { mutableStateOf<String?>(null) }
     var pageIds by remember { mutableStateOf<List<List<String>>>(emptyList()) }
@@ -137,32 +140,24 @@ fun HomeScreen(app: HealthApp, nav: NavHostController) {
             val banner = if (update is Updater.State.Available) 60.dp else 0.dp
             val fs = LocalDensity.current.fontScale.coerceAtLeast(1f)
             val tileH = maxOf(cell * 0.85f, 150.dp * fs)
-            val top = TodayCardHeight * fs + 12.dp + banner
-            // Pack tile rows onto pages by height. The first page also holds the Today card (and the update notice).
-            val wideH = maxOf(cell * 0.7f, 120.dp * fs)
+                        // Pack tile rows onto pages by height. The first page also holds the Today card (and the update notice).
             val pagesOfRows = mutableListOf<MutableList<List<String>>>()
             run {
-                val allRows = mutableListOf<List<String>>()
-                order.forEach { id ->
-                    val last = allRows.lastOrNull()
-                    if (id == "steps") allRows += listOf(id)
-                    else if (last != null && last.size == 1 && last[0] != "steps") allRows[allRows.lastIndex] = last + id
-                    else allRows += listOf(id)
-                }
+                val allRows = order.chunked(2)
                 var used = 0.dp
-                var budget = maxHeight - top
+                var budget = maxHeight - banner
                 pagesOfRows.add(mutableListOf())
                 allRows.forEach { r ->
-                    val h = if (r[0] == "steps") wideH else tileH
-                    if (pagesOfRows.last().isNotEmpty() && used + h > budget) { pagesOfRows.add(mutableListOf()); used = 0.dp; budget = maxHeight }
+                    if (pagesOfRows.last().isNotEmpty() && used + tileH > budget) { pagesOfRows.add(mutableListOf()); used = 0.dp; budget = maxHeight }
                     pagesOfRows.last().add(r)
-                    used += h + gap
+                    used += tileH + gap
                 }
             }
             val pageCount = pagesOfRows.size
             SideEffect { pageIds = pagesOfRows.map { rows -> rows.flatten() } }
-            LaunchedEffect(pageCount) { if (PageNav.count != pageCount) PageNav.count = pageCount; if (PageNav.page >= pageCount) PageNav.page = 0 }
-            androidx.compose.runtime.DisposableEffect(Unit) { onDispose { PageNav.count = 0 } }
+            val me = remember { Any() }
+            androidx.compose.runtime.DisposableEffect(Unit) { PageNav.claim(me); onDispose { PageNav.release(me) } }
+            SideEffect { PageNav.publish(me, pageCount) }
             val page = PageNav.page.coerceIn(0, pageCount - 1)
             var drag by remember { mutableStateOf(0f) }
 
@@ -186,15 +181,25 @@ fun HomeScreen(app: HealthApp, nav: NavHostController) {
                             }
                         }
                     }
-                    TodayCard(app)
                 }
                 val rowsOfTiles = pagesOfRows[page]
                 rowsOfTiles.forEach { pair ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
                         pair.forEach { id ->
-                            Box(if (id == "steps") Modifier.fillMaxWidth().height(wideH) else Modifier.width(cell).height(tileH)) {
+                            Box(Modifier.width(cell).height(tileH)) {
                               androidx.compose.runtime.CompositionLocalProvider(LocalTileLong provides { haptics.performHapticFeedback(HapticFeedbackType.LongPress); moving = id }) {
                                 when (id) {
+                                    "today" -> {
+                                        val nowT = LocalTime.now().minusMinutes(30)
+                                        val next = todaySlots.firstOrNull { it.time == null || !it.time.isBefore(nowT) }
+                                        Square(Icons.Filled.CalendarToday, "Today", { nav.navigate("schedule") },
+                                            value = next?.time?.format(DateTimeFormatter.ofPattern("HH:mm")) ?: if (next != null) "All day" else "–",
+                                            caption = when {
+                                                next != null -> next.label
+                                                todaySlots.isEmpty() -> "Nothing planned"
+                                                else -> "All done today"
+                                            })
+                                    }
                                     "steps" -> {
                                         val s = steps
                                         Square(Icons.AutoMirrored.Filled.DirectionsWalk, "Steps", { nav.navigate("steps") },
@@ -304,7 +309,7 @@ private fun Square(
     value: String, unit: String = "", caption: String, progress: Double? = null,
 ) {
     val onLong = LocalTileLong.current
-    val accent = when (title) { "Steps" -> Accent.steps; "Food" -> Accent.food; "Gym" -> Accent.gym; "Sleep" -> Accent.sleep; "Meditate" -> Accent.meditate; else -> Accent.summary }
+    val accent = when (title) { "Steps" -> Accent.steps; "Today" -> Accent.today; "Food" -> Accent.food; "Gym" -> Accent.gym; "Sleep" -> Accent.sleep; "Meditate" -> Accent.meditate; else -> Accent.today }
     Card(modifier = Modifier.fillMaxSize().combinedClickable(onClick = onClick, onLongClick = onLong)) {
         Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
             Row(verticalAlignment = Alignment.CenterVertically) {

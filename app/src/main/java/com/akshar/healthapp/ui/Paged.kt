@@ -32,6 +32,16 @@ import androidx.compose.ui.unit.dp
 object PageNav {
     var count by mutableIntStateOf(0)
     var page by mutableIntStateOf(0)
+    private var owner: Any? = null
+    /** The screen being shown claims the page bar. A screen that is leaving must not clear what the new one just set. */
+    fun claim(who: Any) { owner = who; page = 0; count = 0 }
+    /** Only the screen that owns the bar may set the page count (a screen that is fading out must not). */
+    fun publish(who: Any, n: Int) {
+        if (owner !== who) return
+        if (count != n) count = n
+        if (page >= n) page = 0
+    }
+    fun release(who: Any) { if (owner === who) { owner = null; count = 0; page = 0 } }
     fun go(p: Int) { if (count > 0) page = p.coerceIn(0, count - 1) }
     fun swipe(dir: Int) = go(page + dir)
 }
@@ -46,9 +56,12 @@ fun PagedColumn(
     verticalArrangement: Arrangement.Vertical = Arrangement.Top,
     content: @Composable () -> Unit,
 ) {
+    val me = remember { Any() }
+    val lastCount = remember { intArrayOf(1) }
     DisposableEffect(Unit) {
-        PageNav.page = 0
-        onDispose { PageNav.count = 0; PageNav.page = 0 }
+        PageNav.claim(me)
+        PageNav.publish(me, lastCount[0])
+        onDispose { PageNav.release(me) }
     }
     var drag by remember { mutableIntStateOf(0) }
     SubcomposeLayout(
@@ -79,9 +92,9 @@ fun PagedColumn(
             else { cur += i; used += gap + h }
         }
         val count = pages.size.coerceAtLeast(1)
-        if (PageNav.count != count) PageNav.count = count
+        lastCount[0] = count
+        PageNav.publish(me, count)
         val page = PageNav.page.coerceIn(0, count - 1)
-        if (PageNav.page != page) PageNav.page = page
         layout(constraints.maxWidth, constraints.maxHeight) {
             var y = 0
             pages.getOrNull(page)?.forEach { i ->
