@@ -33,7 +33,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-private data class Slot(val time: LocalTime?, val label: String, val fromCalendar: Boolean)
+data class Slot(val time: LocalTime?, val label: String, val fromCalendar: Boolean)
 
 /** Today's calendar events (read from the phone) plus the day's planned times (set from chat). */
 @Composable
@@ -77,7 +77,7 @@ fun TodayCard(app: HealthApp) {
     }
 }
 
-private fun readEvents(ctx: android.content.Context, day: LocalDate): List<Slot> =
+fun readEvents(ctx: android.content.Context, day: LocalDate): List<Slot> =
     runCatching {
         val zone = ZoneId.systemDefault()
         val start = day.atStartOfDay(zone).toInstant().toEpochMilli()
@@ -96,3 +96,18 @@ private fun readEvents(ctx: android.content.Context, day: LocalDate): List<Slot>
         }
         out
     }.getOrDefault(emptyList())
+
+/** Today's calendar events and planned times, soonest first. Calendar is re-read each time the screen resumes. */
+@Composable
+fun todaySlots(app: HealthApp): List<Slot> {
+    val ctx = LocalContext.current
+    val today = remember { LocalDate.now() }
+    val plan by app.db.lists().plan(today.toString()).collectAsState(initial = emptyList())
+    var events by remember { mutableStateOf(emptyList<Slot>()) }
+    LifecycleResumeEffect(Unit) {
+        if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED) events = readEvents(ctx, today)
+        onPauseOrDispose {}
+    }
+    return (events + plan.map { Slot(runCatching { LocalTime.parse(it.time) }.getOrNull(), it.label, false) })
+        .sortedWith(compareBy(nullsFirst()) { it.time })
+}

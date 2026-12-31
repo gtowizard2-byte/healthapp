@@ -69,6 +69,24 @@ abstract class ShotBase(private val tag: String) {
         }
     }
 
+    /** Regression: after visiting another screen and coming back, Home must still offer all its pages. */
+    @Test fun homePagesAfterBack() {
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        ActivityScenario.launch<MainActivity>(Intent(ctx, MainActivity::class.java)).use {
+            rule.waitForIdle(); Thread.sleep(1500); rule.waitForIdle()
+            val fresh = PageNav.count
+            it.close()
+            val i = Intent(ctx, MainActivity::class.java).putExtra("route", "gym")
+            ActivityScenario.launch<MainActivity>(i).use { sc ->
+                rule.waitForIdle(); Thread.sleep(1500); rule.waitForIdle()
+                sc.onActivity { a -> a.onBackPressedDispatcher.onBackPressed() }
+                rule.waitForIdle(); Thread.sleep(1500); rule.waitForIdle()
+                org.junit.Assert.assertEquals("Home page count after coming back", fresh, PageNav.count)
+                rule.onRoot().captureRoboImage("/tmp/shots/$tag-home-after-back.png")
+            }
+        }
+    }
+
     @Test fun home() = shot(null, "home")
     @Test fun food() = shot("food", "food")
     @Test fun gym() = shot("gym", "gym")
