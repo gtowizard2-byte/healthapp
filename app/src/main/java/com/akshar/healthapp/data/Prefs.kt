@@ -21,17 +21,14 @@ data class Prefs(
     val fatTarget: Int = 70,
     val useLb: Boolean = false,
     val restSeconds: Int = 90,
-    val sleepDelayMin: Int = 20,
-    val sensitivity: Int = 1, // 0 low, 1 medium, 2 high
-    val keepClipsDays: Int = 30, // 0 = forever
     val theme: Int = 0, // 0 follow phone, 1 light, 2 dark
-    val sleepTags: String = "Alcohol,Late meal,Blocked nose,Tired,Exercise,Nasal strip,Slept on side,Mouth tape",
     val restBuzz: Boolean = true,
     val medMinutes: Int = 10,
     val medInterval: Int = 0, // minutes between interval bells, 0 = off
     val medGoal: Int = 10, // minutes a day
     val medStartBell: Boolean = true,
-    val homeOrder: String = "steps,food,gym,sleep,meditate,summary",
+    val stretchGoal: Int = 10, // minutes a day
+    val homeOrder: String = "today,steps,food,gym,stretch,meditate,weight",
     val gymDaysTarget: Int = 4,
     val extraDaysTarget: Int = 2,
     val lastSteps: Int = 0, // cached for the home-screen widget
@@ -47,16 +44,13 @@ class PrefsStore(private val context: Context) {
         val fat = intPreferencesKey("fat_target")
         val lb = booleanPreferencesKey("use_lb")
         val rest = intPreferencesKey("rest_seconds")
-        val delay = intPreferencesKey("sleep_delay")
-        val sens = intPreferencesKey("sensitivity")
-        val keep = intPreferencesKey("keep_clips_days")
         val theme = intPreferencesKey("theme")
-        val tags = stringPreferencesKey("sleep_tags")
         val restBuzz = booleanPreferencesKey("rest_buzz")
         val medMinutes = intPreferencesKey("med_minutes")
         val medInterval = intPreferencesKey("med_interval")
         val medGoal = intPreferencesKey("med_goal")
         val medStartBell = booleanPreferencesKey("med_start_bell")
+        val stretchGoal = intPreferencesKey("stretch_goal")
         val homeOrder = stringPreferencesKey("home_order")
         val gymTarget = intPreferencesKey("gym_days_target")
         val extraTarget = intPreferencesKey("extra_days_target")
@@ -73,16 +67,13 @@ class PrefsStore(private val context: Context) {
             fatTarget = p[K.fat] ?: d.fatTarget,
             useLb = p[K.lb] ?: d.useLb,
             restSeconds = p[K.rest] ?: d.restSeconds,
-            sleepDelayMin = p[K.delay] ?: d.sleepDelayMin,
-            sensitivity = p[K.sens] ?: d.sensitivity,
-            keepClipsDays = p[K.keep] ?: d.keepClipsDays,
             theme = p[K.theme] ?: d.theme,
-            sleepTags = p[K.tags] ?: d.sleepTags,
             restBuzz = p[K.restBuzz] ?: d.restBuzz,
             medMinutes = p[K.medMinutes] ?: d.medMinutes,
             medInterval = p[K.medInterval] ?: d.medInterval,
             medGoal = p[K.medGoal] ?: d.medGoal,
             medStartBell = p[K.medStartBell] ?: d.medStartBell,
+            stretchGoal = p[K.stretchGoal] ?: d.stretchGoal,
             homeOrder = p[K.homeOrder] ?: d.homeOrder,
             gymDaysTarget = p[K.gymTarget] ?: d.gymDaysTarget,
             extraDaysTarget = p[K.extraTarget] ?: d.extraDaysTarget,
@@ -99,8 +90,7 @@ class PrefsStore(private val context: Context) {
             val n = change(read(p))
             p[K.stepGoal] = n.stepGoal; p[K.kcal] = n.kcalTarget; p[K.protein] = n.proteinTarget
             p[K.carbs] = n.carbsTarget; p[K.fat] = n.fatTarget; p[K.lb] = n.useLb; p[K.rest] = n.restSeconds
-            p[K.delay] = n.sleepDelayMin; p[K.sens] = n.sensitivity; p[K.keep] = n.keepClipsDays
-            p[K.theme] = n.theme; p[K.tags] = n.sleepTags; p[K.restBuzz] = n.restBuzz
+            p[K.theme] = n.theme; p[K.restBuzz] = n.restBuzz; p[K.stretchGoal] = n.stretchGoal
             p[K.medMinutes] = n.medMinutes; p[K.medInterval] = n.medInterval; p[K.medGoal] = n.medGoal
             p[K.medStartBell] = n.medStartBell; p[K.homeOrder] = n.homeOrder
             p[K.gymTarget] = n.gymDaysTarget; p[K.extraTarget] = n.extraDaysTarget

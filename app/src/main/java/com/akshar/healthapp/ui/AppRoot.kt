@@ -18,7 +18,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Restaurant
@@ -53,7 +52,7 @@ private val tabs = listOf(
     Tab("home", "Home", Icons.Filled.Home),
     Tab("food", "Food", Icons.Filled.Restaurant),
     Tab("gym", "Gym", Icons.Filled.FitnessCenter),
-    Tab("sleep", "Sleep", Icons.Filled.Bedtime),
+    Tab("stretch", "Stretch", Icons.Filled.SelfImprovement),
     Tab("meditate", "Meditate", Icons.Filled.SelfImprovement),
 )
 
@@ -70,7 +69,7 @@ fun AppRoot(app: HealthApp, startRoute: MutableState<String?>) {
     val entry by nav.currentBackStackEntryAsState()
     val current = entry?.destination?.route
 
-    // Ask once for notifications (rest timer, sleep recording).
+    // Ask once for notifications (rest timer, timers).
     val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     LaunchedEffect(Unit) {
         if (Build.VERSION.SDK_INT >= 33) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -118,13 +117,12 @@ fun AppRoot(app: HealthApp, startRoute: MutableState<String?>) {
             composable("recipe_edit/{id}") { RecipeEditScreen(app, nav, it.arguments?.getString("id")!!) }
             composable("gym") { GymScreen(app, nav) }
             composable("fullbody") { FullBodyBuilderScreen(app, nav) }
-            composable("summary") { SummaryScreen(app, nav) }
+            composable("weight") { WeightScreen(app, nav) }
             composable("workout") { ActiveWorkoutScreen(app, nav) }
             composable("routine/{id}") { RoutineEditScreen(app, nav, it.arguments?.getString("id")!!) }
             composable("exercise/{id}") { ExerciseScreen(app, nav, it.arguments?.getString("id")!!) }
             composable("history/{id}") { WorkoutDetailScreen(app, nav, it.arguments?.getString("id")!!) }
-            composable("sleep") { SleepScreen(app, nav) }
-            composable("night/{id}") { NightScreen(app, nav, it.arguments?.getString("id")!!) }
+            composable("stretch") { StretchScreen(app, nav) }
         }
     }
 }

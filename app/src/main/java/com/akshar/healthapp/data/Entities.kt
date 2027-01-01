@@ -240,3 +240,14 @@ data class PlanItem(
     val label: String,
     val updatedAt: Long = now(),
 )
+
+/** One stretching session: a guided routine (or part of one) or minutes typed in by hand. */
+@Entity(tableName = "stretch_sessions")
+data class StretchSession(
+    @PrimaryKey val id: String = newId(),
+    val startedAt: Long,
+    val durationSec: Int,
+    val routine: String = "",
+    val source: String = "routine", // "routine" or "manual"
+    val updatedAt: Long = now(),
+)

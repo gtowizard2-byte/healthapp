@@ -177,3 +177,10 @@ interface ListsDao {
     @Upsert suspend fun upsertIngredients(i: List<RecipeIngredient>)
     @Query("DELETE FROM recipe_ingredients WHERE recipeId = :id") suspend fun deleteIngredients(id: String)
 }
+
+@Dao
+interface StretchDao {
+    @Upsert suspend fun upsert(s: StretchSession)
+    @Delete suspend fun delete(s: StretchSession)
+    @Query("SELECT * FROM stretch_sessions ORDER BY startedAt DESC") fun all(): Flow<List<StretchSession>>
+}
