@@ -70,7 +70,6 @@ fun SettingsScreen(app: HealthApp, nav: NavHostController, section: String) {
     val update by Updater.state.collectAsState()
     var editing by remember { mutableStateOf<Pair<String, (Prefs) -> Int>?>(null) }
     var editSetter by remember { mutableStateOf<((Prefs, Int) -> Prefs)?>(null) }
-    var editingTags by remember { mutableStateOf(false) }
     fun set(change: (Prefs) -> Prefs) = scope.launch { app.prefs.update(change) }
     fun number(label: String, get: (Prefs) -> Int, put: (Prefs, Int) -> Prefs) { editing = label to get; editSetter = put }
 
@@ -169,45 +168,6 @@ fun SettingsScreen(app: HealthApp, nav: NavHostController, section: String) {
 
             }
 
-            if (section == "sleep") {
-            // Sleep
-            StatCard {
-                Text("Sleep", style = MaterialTheme.typography.titleMedium)
-                Text("Start listening after")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(0, 10, 20, 30, 45, 60).forEach { m ->
-                        FilterChip(p.sleepDelayMin == m, { set { it.copy(sleepDelayMin = m) } }, { Text(if (m == 0) "No delay" else "$m min") })
-                    }
-                }
-                Gap()
-                Text("Snore sensitivity")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    SENSITIVITY.forEachIndexed { i, s -> FilterChip(p.sensitivity == i, { set { it.copy(sensitivity = i) } }, { Text(s) }) }
-                }
-                Text("Use High if quiet snoring is missed, Low if other noises (fan, partner) get counted.", style = MaterialTheme.typography.bodySmall)
-                Gap()
-                Text("Keep snore clips for")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(7, 30, 90, 0).forEach { d ->
-                        FilterChip(p.keepClipsDays == d, { set { it.copy(keepClipsDays = d) }; scope.launch { app.cleanOldClips() } },
-                            { Text(if (d == 0) "Forever" else "$d days") })
-                    }
-                }
-                Gap()
-                SettingRow("Night tags", p.sleepTags.split(",").size.toString() + " tags") { editingTags = true }
-                Gap()
-                val pm = ctx.getSystemService(PowerManager::class.java)
-                if (!pm.isIgnoringBatteryOptimizations(ctx.packageName)) {
-                    Text("Your phone may stop sleep tracking overnight to save battery. Allow HealthApp to run in the background:",
-                        style = MaterialTheme.typography.bodySmall)
-                    OutlinedButton(onClick = {
-                        ctx.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${ctx.packageName}")))
-                    }) { Text("Allow background running") }
-                } else Text("Background running is allowed, so tracking won't be stopped overnight.", style = MaterialTheme.typography.bodySmall)
-            }
-
-            }
-
             if (section == "app") {
             // Appearance
             StatCard {
@@ -236,6 +196,13 @@ fun SettingsScreen(app: HealthApp, nav: NavHostController, section: String) {
                     Text("Steps", style = MaterialTheme.typography.titleMedium)
                     SettingRow("Daily step goal", fmt(p.stepGoal.toLong())) { number("Step goal", { it.stepGoal }) { x, v -> x.copy(stepGoal = v) } }
                     Text("Steps come from Health Connect, which your phone fills in by itself.", style = MaterialTheme.typography.bodySmall)
+                }
+            }
+
+            if (section == "stretch") {
+                StatCard {
+                    Text("Goal", style = MaterialTheme.typography.titleMedium)
+                    SettingRow("Minutes a day", "${p.stretchGoal} min") { number("Minutes a day", { it.stretchGoal }) { x, v -> x.copy(stretchGoal = v) } }
                 }
             }
 
@@ -283,28 +250,6 @@ fun SettingsScreen(app: HealthApp, nav: NavHostController, section: String) {
             dismissButton = { TextButton(onClick = { editing = null }) { Text("Cancel") } },
         )
     }
-
-    if (editingTags) {
-        var t by remember { mutableStateOf(p.sleepTags.replace(",", ", ")) }
-        AlertDialog(
-            onDismissRequest = { editingTags = false },
-            title = { Text("Night tags") },
-            text = {
-                Column {
-                    Text("Things that might affect your snoring, separated by commas.", style = MaterialTheme.typography.bodySmall)
-                    Gap()
-                    OutlinedTextField(t, { t = it }, modifier = Modifier.fillMaxWidth())
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    val clean = t.split(",").map { it.trim() }.filter { it.isNotEmpty() }.distinct().joinToString(",")
-                    set { it.copy(sleepTags = clean) }; editingTags = false
-                }) { Text("Save") }
-            },
-            dismissButton = { TextButton(onClick = { editingTags = false }) { Text("Cancel") } },
-        )
-    }
 }
 
 @Composable
@@ -317,7 +262,7 @@ private fun SettingRow(label: String, value: String, onClick: () -> Unit) {
 
 val SETTINGS_TITLES = mapOf(
     "app" to "App settings", "food" to "Food settings", "gym" to "Gym settings",
-    "sleep" to "Sleep settings", "steps" to "Step settings", "meditate" to "Meditation settings",
+    "stretch" to "Stretching settings", "steps" to "Step settings", "meditate" to "Meditation settings",
 )
 
 @Composable

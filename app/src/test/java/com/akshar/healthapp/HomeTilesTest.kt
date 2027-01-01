@@ -29,7 +29,7 @@ import org.robolectric.annotation.GraphicsMode
 abstract class HomeTilesBase(private val tag: String) {
     @get:Rule val rule = createEmptyComposeRule()
 
-    private val titles = listOf("Today", "Steps", "Food", "Gym", "Sleep", "Meditate", "Summary")
+    private val titles = listOf("Today", "Steps", "Food", "Gym", "Stretch", "Meditate", "Weight")
 
     private fun settle() { rule.waitForIdle(); Thread.sleep(1500); rule.waitForIdle() }
     private fun pause() { rule.waitForIdle(); Thread.sleep(300); rule.waitForIdle() }
@@ -64,6 +64,7 @@ abstract class HomeTilesBase(private val tag: String) {
         launchHome().use {
             settle()
             fresh = PageNav.count
+            assertEquals("[$cond] Home must be one page", 1, PageNav.count)
             val found = collectPages(cond)
             val missing = titles.filter { it !in found }
             assertTrue("[$cond] tiles missing across ${PageNav.count} pages: $missing", missing.isEmpty())

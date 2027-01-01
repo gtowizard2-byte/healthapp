@@ -1,6 +1,6 @@
 {
-  "versionCode": 17,
-  "versionName": "0.14",
-  "apkUrl": "https://raw.githubusercontent.com/gtowizard2-byte/healthapp/main/releases/HealthApp-0.14.apk",
-  "notes": "Workout: page 1 lists every exercise (tap to jump to it). Finished exercises drop out of the pages; tap one on page 1 to re-open it."
+  "versionCode": 18,
+  "versionName": "0.15",
+  "apkUrl": "https://raw.githubusercontent.com/gtowizard2-byte/healthapp/main/releases/HealthApp-0.15.apk",
+  "notes": "Sleep tracking replaced by Stretching (5 guided routines, 10 min a day goal). New Weight tile, Summary removed. Home fits on one page and tiles can be dragged: press, hold, drag."
 }

@@ -26,7 +26,7 @@ class WeightReminderWorker(private val ctx: Context, params: WorkerParameters) :
         val due = lastDay == null || ChronoUnit.DAYS.between(lastDay, LocalDate.now()) >= 7
         val notified = sp.getLong("at", 0)
         if (!due || System.currentTimeMillis() - notified < 24 * 3_600_000L) return Result.success()
-        val open = PendingIntent.getActivity(ctx, 2, Intent(ctx, MainActivity::class.java).putExtra("route", "summary"),
+        val open = PendingIntent.getActivity(ctx, 2, Intent(ctx, MainActivity::class.java).putExtra("route", "weight"),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n = NotificationCompat.Builder(ctx, HealthApp.CH_WEIGHT)
             .setSmallIcon(android.R.drawable.ic_menu_edit)

@@ -12,9 +12,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         Food::class, FoodEntry::class, SavedMeal::class, SavedMealItem::class,
         Exercise::class, Routine::class, RoutineExercise::class, Workout::class, WorkoutSet::class,
         SleepSession::class, SnoreClip::class, MeditationSession::class, GymExtra::class,
-        WeightEntry::class, ShoppingSection::class, ShoppingItem::class, Recipe::class, RecipeIngredient::class, PlanItem::class,
+        WeightEntry::class, ShoppingSection::class, ShoppingItem::class, Recipe::class, RecipeIngredient::class, PlanItem::class, StretchSession::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -22,6 +22,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun gym(): GymDao
     abstract fun sleep(): SleepDao
     abstract fun meditation(): MeditationDao
+    abstract fun stretch(): StretchDao
     abstract fun extras(): ExtrasDao
     abstract fun lists(): ListsDao
 
@@ -29,7 +30,7 @@ abstract class AppDatabase : RoomDatabase() {
         @Volatile private var instance: AppDatabase? = null
         fun get(context: Context): AppDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, "healthapp.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                 .addCallback(object : RoomDatabase.Callback() {
                     override fun onOpen(db: SupportSQLiteDatabase) = com.akshar.healthapp.sync.CloudSync.installTriggers(db)
                 })
@@ -82,5 +83,12 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
 val MIGRATION_5_6 = object : Migration(5, 6) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("UPDATE `gym_extras` SET `type` = 'sauna' WHERE `type` = 'steam'")
+    }
+}
+
+/** 0.15 replaced Sleep with Stretching. Sleep history stays in the database (nothing is deleted). */
+val MIGRATION_6_7 = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `stretch_sessions` (`id` TEXT NOT NULL, `startedAt` INTEGER NOT NULL, `durationSec` INTEGER NOT NULL, `routine` TEXT NOT NULL, `source` TEXT NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))")
     }
 }

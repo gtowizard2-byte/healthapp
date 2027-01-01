@@ -24,7 +24,7 @@ open class HealthApp : Application() {
         app = this
         com.akshar.healthapp.sync.CloudSync.init(this)
         val nm = getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CH_SLEEP, "Sleep recording", NotificationManager.IMPORTANCE_LOW))
+        nm.createNotificationChannel(NotificationChannel(CH_SLEEP, "Timers", NotificationManager.IMPORTANCE_LOW))
         nm.createNotificationChannel(NotificationChannel(CH_REST, "Rest timer", NotificationManager.IMPORTANCE_HIGH))
         nm.createNotificationChannel(NotificationChannel(CH_WEIGHT, "Weigh-in reminder", NotificationManager.IMPORTANCE_DEFAULT))
         WeightReminderWorker.schedule(this)
@@ -37,7 +37,6 @@ open class HealthApp : Application() {
                 if (prefs.current().gymDaysTarget == 2) prefs.update { it.copy(gymDaysTarget = 4) }
                 once.edit().putBoolean("gym_target_4", true).apply()
             }
-            cleanOldClips()
             // Keep the home-screen widget in step with food logged and steps read in the app.
             launch {
                 kotlinx.coroutines.flow.combine(
@@ -45,21 +44,6 @@ open class HealthApp : Application() {
                 ) { a, b -> a.kcal to (b.lastSteps to b.kcalTarget) }
                     .collect { TodayWidget.render(this@HealthApp) }
             }
-            // A night that was cut off (phone restarted, app killed) gets closed at its last save.
-            if (com.akshar.healthapp.sleep.SleepRecorder.state.value.phase == com.akshar.healthapp.sleep.SleepRecorder.Phase.IDLE) {
-                db.sleep().unfinished().forEach { db.sleep().upsertSession(it.copy(endedAt = it.updatedAt)) }
-            }
-        }
-    }
-
-    /** Deletes snore clips older than the "keep clips" setting. */
-    suspend fun cleanOldClips() {
-        val days = prefs.current().keepClipsDays
-        if (days <= 0) return
-        val before = System.currentTimeMillis() - days * 86_400_000L
-        for (c in db.sleep().clipsBefore(before)) {
-            File(c.path).delete()
-            db.sleep().deleteClip(c)
         }
     }
 

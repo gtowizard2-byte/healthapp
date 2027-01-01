@@ -60,7 +60,7 @@ private val AppType = base.copy(
 /** Accent per section, so tiles and headings are easy to tell apart. */
 object Accent {
     val steps = Color(0xFF4FD6B6); val food = Color(0xFFF2B84B); val gym = Color(0xFF7BD88F)
-    val today = Color(0xFFFF9E80); val sleep = Color(0xFF9FA8FF); val meditate = Color(0xFFE58FD0); val summary = Color(0xFF6CC4F2)
+    val today = Color(0xFFFF9E80); val stretch = Color(0xFF9FA8FF); val meditate = Color(0xFFE58FD0); val weight = Color(0xFF6CC4F2)
 }
 
 @Composable

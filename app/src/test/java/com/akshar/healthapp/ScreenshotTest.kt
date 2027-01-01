@@ -47,11 +47,7 @@ abstract class ShotBase(private val tag: String) {
             listOf(75.0 to 8, 75.0 to 8).forEach { (w, rp) -> db.gym().upsertSet(WorkoutSet(id = "seed-set-$o-$i", workoutId = past.id, exerciseId = e.id, exerciseOrder = o, setIndex = i++, weightKg = w, reps = rp, done = true)) }
         }
         if (db.gym().activeWorkout().first() == null) startWorkout(HealthApp.app, r)
-        val cal = listOf(20, 24, 31, 28, 40, 35, 22, 18, 30, 26)
-        cal.forEachIndexed { n, sc ->
-            val t = System.currentTimeMillis() - (n + 1) * 86_400_000L
-            db.sleep().upsertSession(SleepSession(id = "seed-sleep-$n", startedAt = t - 8 * 3_600_000L, recordingFrom = t - 8 * 3_600_000L, endedAt = t, score = sc, timeline = "0".repeat(400) + "1".repeat(50), moves = "0".repeat(450), restless = 20 + n))
-        }
+        db.stretch().upsert(StretchSession(id = "seed-stretch", startedAt = System.currentTimeMillis() - 3_600_000L, durationSec = 600, routine = "Morning mobility"))
         db.lists().upsertWeight(WeightEntry(id = "seed-w", date = day, kg = 71.0))
         HealthApp.app.restTimer.start(90)
     }
@@ -91,9 +87,9 @@ abstract class ShotBase(private val tag: String) {
     @Test fun food() = shot("food", "food")
     @Test fun gym() = shot("gym", "gym")
     @Test fun workout() = shot("workout", "workout")
-    @Test fun sleep() = shot("sleep", "sleep")
+    @Test fun stretch() = shot("stretch", "stretch")
     @Test fun meditate() = shot("meditate", "meditate")
-    @Test fun summary() = shot("summary", "summary")
+    @Test fun weight() = shot("weight", "weight")
     @Test fun settings() = shot("settings/app", "settings")
     @Test fun steps() = shot("steps", "steps")
     @Test fun shopping() = shot("shopping", "shopping")

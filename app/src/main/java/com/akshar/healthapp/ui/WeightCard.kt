@@ -72,3 +72,17 @@ fun WeightCard(app: HealthApp) {
         }
     }
 }
+
+/** Weight page, opened from its Home tile and from the weekly weigh-in reminder. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+fun WeightScreen(app: HealthApp, nav: androidx.navigation.NavHostController) {
+    androidx.compose.material3.Scaffold(topBar = {
+        androidx.compose.material3.TopAppBar(title = { Text("Weight") })
+    }) { pad ->
+        PagedColumn(Modifier.padding(pad).padding(horizontal = 16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+            WeightCard(app)
+            Gap()
+        }
+    }
+}
